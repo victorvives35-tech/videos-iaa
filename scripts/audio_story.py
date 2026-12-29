@@ -24302,7 +24302,7 @@ def score_karate():
         "gracias": 19.05, "glup": 19.66, "micro": 20.20, "badum": 20.59, "goma": 20.97, "tss": 21.34, "palmada": 22.50, "nuez": 24.20, "humo": 25.14, "aviones": 25.63, "ojos": 26.02,
         "cabezas": 26.42, "foto1": 27.12, "ceja1": 27.28, "bajaFoto": 27.80, "pecho1": 28.68, "calla": 29.06, "barbilla": 29.40, "ceja2": 29.75, "carcajada": 30.13, "mesa": 30.30,
         "apaga": (30.76, 30.86, 30.98), "seCae": 31.20, "desnuda": 31.62, "ojosBajan": 32.76, "entra": 33.08, "vivo": 33.52, "sombra": 34.18, "mira1": 34.80, "zapatos": 35.12,
-        "placa": 35.74, "vamos": 36.34, "chaqueta": 37.00, "culata": 37.23, "traga2": 37.50, "pasos": (38.06, 38.34, 38.62, 38.90, 39.18), "importante": 38.78, "tope": 39.36,
+        "placa": 35.74, "vamos": 36.34, "chaqueta": 37.00, "culata": 37.23, "traga2": 37.50, "pasos": (38.06, 38.34, 38.62, 38.90, 39.18), "importante": 38.78, "tope": 39.40,
         "polvo": 39.52, "para2": 40.14, "etiquetas": 40.82, "laSuya": 41.20, "suelta": 41.55, "bandera2": 42.16, "mano1": 42.82, "noLlega": 43.32, "blanco": 43.98, "manos": 44.56,
         "familia": 45.12, "pliegue": (46.06, 46.45), "piloto": 46.67, "alas": 46.75, "recuerda": 47.95, "amanece": 48.44, "seMiran": 49.82, "sonrisa": 50.20, "frena": 51.17,
         "hojas": 51.28, "encoge": 51.76, "foco2": 52.25, "bostezo": 52.42, "puchero": 53.28, "foco": 54.14, "yo": 54.27, "medio": 54.74, "aplauso": 55.10, "pluma": 55.56,
@@ -25003,7 +25003,7 @@ def score_karate():
     hero(norm(PF), T("plof"), 0.46, -0.35)
     hold(T("plof") + 0.05, 14.58)
     ULT = ka_crane("ultraje")
-    hero(ULT[: int(0.2 * SR)] * ar(int(0.2 * SR), 0.004, 0.06), T("plof") + 0.13, 0.17, 0.5)
+    hero(filt(ULT[: int(0.2 * SR)] * ar(int(0.2 * SR), 0.004, 0.06), hi=2400), T("plof") + 0.13, 0.09, 0.85)      # off screen: she judges from the table
     # ---- fall: down like a tree: PUM. One leaf: three-nil
     place(sfx, slide_whistle(900, 260, round(float(T("pum") - T("cae1")), 2)), T("cae1"), 0.14)
     place(sfx, _air(0.4, 150, 1500, "arbol", 0.85), T("pum") - 0.34, 0.22)

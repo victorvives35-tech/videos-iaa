@@ -130,7 +130,7 @@ const CSS = `
 .ln-tag.mos { background: #e0a52e; color: #111; }
 `;
 // A card starts with its cue, invisible, and shows itself at TARDE[id] = [t0, t1, 'pop' | 'sobria'] (pzz.js): it comes in with the face or the word it belongs to. The pieces inside are <div class="tarde" id="tarde-ID">
-const TARDE = { name: [3.80, 5.05, 'pop'], double: [7.80, 10.10, 'pop'], club: [21.60, 23.00, 'pop'], harbor: [24.72, 26.10, 'sobria'], eleven: [33.80, 35.00, 'sobria'], law: [55.60, 57.90, 'sobria'], kid: [61.65, 64.00, 'pop'], old1: [66.48, 67.90, 'clac'], old2: [66.48, 67.90, 'clac'] };
+const TARDE = { name: [3.80, 5.05, 'pop'], double: [7.80, 10.10, 'pop'], club: [21.60, 23.00, 'pop'], harbor: [24.72, 26.10, 'sobria'], eleven: [33.80, 35.00, 'sobria'], law: [56.04, 57.90, 'sobria'], kid: [61.65, 64.00, 'pop'], old1: [66.48, 67.83, 'clac'], old2: [66.48, 67.83, 'clac'] };
 const td = (id, html, cls = '') => `<div class="tarde ${cls}" id="tarde-${id}">${html}</div>`;
 const CARDS = {
   title: { html: `<div class="tt">KARATE KID</div><div class="yr">1984</div>`, cls: 'title', style: 'left:0; top:92px; width:1080px', anim: 'pop', hold: true, dur: 1.2 }, // whole on frame 0; motor 3 takes it away at 1.2 s
@@ -293,6 +293,10 @@ export async function build(ctx) {
   // ================================================================ FIG: people for the back of the frame (crew, stands, travellers), always soft and out of focus: never in the foreground. fig(b, o) adds one, feet at the origin, looking at z+, 1.95 m
   //   o: { sit: 1, brazos: 'abajo' | 'arriba' | 'cruz' | 'palmas' | 'regazo' | 'carga', top, piel, pelo: '#..' | null, corte: 'corto' | 'melena' | 'mono' | 'afro' | 'canas', pant, falda: 1, gorro: 'fieltro' | 'gorra' | 'cascos', gc, boca: 'o' | 'risa' | '', s }
   const fig = (b, o = {}) => { const s = o.s ?? 1, q = new Bld(), N = (n) => max(5, round(n * (o.lod || 1))), pi = o.piel || '#e8b48e', to = o.top || '#5a8a9a', pa = o.pant || '#4a4e5c', y0 = o.sit ? -0.42 : 0, hd = 1.55 + y0;
+    if (o.silueta) { // only a dark shape seen from behind: round head, ears, neck, shoulders (the backs of silent)
+      const h = 1.13; q.geo(superE(0.6, 0.66, 0.6, 0.92, 32, 22), to, 0, h, 0).cyl(0.13, 0.16, 0.34, to, 0, h - 0.38, 0, 0, 0, 0, 18).geo(superE(1.02, 0.7, 0.46, 0.72, 34, 18), to, 0, h - 0.82, 0); for (const k of [-1, 1]) q.ball(0.075, to, k * 0.305, h - 0.03, 0, 0.62, 1.1, 0.8, 14);
+      if (o.silueta === 'corto') q.geo(superE(0.65, 0.42, 0.64, 0.7, 30, 16), to, 0, h + 0.15, 0); if (o.silueta === 'rizos') for (let i = 0; i < 11; i++) { const a = PI * (-0.04 + 1.08 * i / 10); q.ball(0.13, to, 0.27 * cos(a), h + 0.08 + 0.27 * sin(a), 0, 1, 1, 1, 14); }
+      const g0 = q.merged(); g0.applyMatrix4(_m.compose(V(o.x || 0, o.y || 0, o.z || 0), _q.setFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0)), V(s, s, s))); b.g.push(g0); return b; }
     q.lathe([[0, 0.62], [0.2, 0.62], [0.235, 0.72], [0.215, 0.98], [0.2, 1.1], [0.14, 1.2], [0.07, 1.23]].map(([r, y]) => [r, y + y0]), to, 0, 0, 0, N(14)); // trunk
     if (o.falda) q.lathe(o.sit ? [[0, 0.2], [0.27, 0.2], [0.25, 0.3], [0.2, 0.36]] : [[0, 0.28], [0.3, 0.28], [0.25, 0.5], [0.2, 0.68]], pa, 0, 0, o.sit ? 0.12 : 0, 14);
     for (const k of [-1, 1]) { if (o.sit) q.rod([k * 0.11, 0.24, 0.02], [k * 0.13, 0.24, 0.42], 0.092, pa, N(10)).rod([k * 0.13, 0.24, 0.42], [k * 0.13, -0.2, 0.44], 0.075, o.falda ? pi : pa, N(10)).ball(0.09, '#3a2c26', k * 0.13, -0.22, 0.5, 0.9, 0.6, 1.5, N(10)); else q.rod([k * 0.105, 0.66, 0], [k * 0.12, 0.08, 0], 0.085, o.falda ? pi : pa, N(10), 0.1).ball(0.09, '#3a2c26', k * 0.125, 0.05, 0.05, 0.9, 0.6, 1.6, N(10));
@@ -300,7 +304,7 @@ export async function build(ctx) {
       q.ball(0.038, '#fff8ee', k * 0.105, hd + 0.03, 0.272, 1, 1.15, 0.6, N(10)).ball(0.021, '#2a1c18', k * 0.1, hd + 0.025, 0.294, 1, 1.15, 0.6, N(8)).box(0.09, 0.02, 0.03, o.pelo || '#3a2a22', k * 0.105, hd + 0.105, 0.27, 0, 0, -k * 0.12, 0.008).ball(0.055, pi, k * 0.3, hd, -0.01, 0.6, 1, 0.8, 8); }
     q.ball(0.075, pi, 0, 1.24 + y0, 0, 1, 1.2, 1, 10).geo(superE(0.6, 0.62, 0.58, 0.85, N(20), N(14)), pi, 0, hd, 0).ball(0.045, css2(pi, 0.93), 0, hd - 0.05, 0.3, 1, 0.9, 1, 8);
     if (o.boca === 'o') q.ball(0.05, '#6e2a28', 0, hd - 0.17, 0.262, 1, 1.25, 0.4, 10); else if (o.boca === 'risa') q.ball(0.085, '#6e2a28', 0, hd - 0.155, 0.255, 1.1, 0.7, 0.4, 12).box(0.13, 0.026, 0.02, '#fff8ee', 0, hd - 0.125, 0.285); else q.box(0.11, 0.016, 0.02, '#8a4a40', 0, hd - 0.16, 0.28);
-    const pe = o.pelo === null ? null : o.pelo || '#3a2a22'; if (pe) { const g = superE(0.68, 0.6, 0.66, 0.8, N(18), N(12)); warp(g, (v) => { if (v.z > 0.05 && v.y < 0.12) { v.z *= 0.35; v.x *= 0.97; } if (v.y < -0.12) v.multiplyScalar(0.8); }); q.geo(g, pe, 0, hd + 0.06, -0.035); if (o.corte === 'melena') q.ball(0.3, pe, 0, hd - 0.16, -0.12, 1.1, 1.0, 0.66, N(14)); if (o.corte === 'mono') q.ball(0.14, pe, 0, hd + 0.3, -0.16, 1, 0.9, 1, N(12)); if (o.corte === 'afro') q.ball(0.39, pe, 0, hd + 0.14, -0.09, 1.05, 0.95, 0.9, N(16)); }
+    const pe = o.pelo === null ? null : o.pelo || '#3a2a22'; if (pe) { const g = superE(0.68, 0.6, 0.66, 0.8, N(18), N(12)); warp(g, (v) => { if (v.z > 0.05 && v.y < 0.12) { v.z *= 0.35; v.x *= 0.97; } if (v.y < -0.12) v.multiplyScalar(0.8); if (o.gorro === 'gorra' && v.y > 0) { const m = 1 - 0.2 * min(1, v.y / 0.1); v.x *= m; v.z *= m; v.y *= 0.6; } /* the hair goes under the cap: through it, it read as a headband */ }); q.geo(g, pe, 0, hd + 0.06, -0.035); if (o.corte === 'melena') q.ball(0.3, pe, 0, hd - 0.16, -0.12, 1.1, 1.0, 0.66, N(14)); if (o.corte === 'mono') q.ball(0.14, pe, 0, hd + 0.3, -0.16, 1, 0.9, 1, N(12)); if (o.corte === 'afro') q.ball(0.39, pe, 0, hd + 0.14, -0.09, 1.05, 0.95, 0.9, N(16)); if (!o.gorro) { /* locks along the hairline: without them the straight edge read as a cap or a band */ const af = o.corte === 'afro', nk = af ? 6 : 5, dk = css2(pe, 1.12), sd = o.raya ?? 1; for (let i = 0; i < nk; i++) { const u = i / (nk - 1), v = 2 * u - 1; q.ball(af ? 0.085 : 0.105 + 0.02 * sd * v, i % 2 ? pe : dk, 0.235 * v, hd + (af ? 0.2 : 0.175 + 0.035 * sd * v) + 0.03 * (1 - v * v), 0.235 - 0.1 * v * v, 1, af ? 1 : 0.8, 0.72, N(9)); } if (af) for (let i = 0; i < 7; i++) { const a = PI * (0.02 + 0.96 * i / 6); q.ball(0.15, i % 2 ? pe : dk, 0.35 * cos(a), hd + 0.17 + 0.32 * sin(a), -0.06, 1, 1, 1, N(8)); } else for (const [x, y, z, r] of [[-0.16, 0.33, 0.04, 0.12], [0.08, 0.36, 0.08, 0.13], [0.22, 0.28, 0.0, 0.11]]) q.ball(r, dk, x * sd, hd + y, z, 1.25, 0.62, 1.1, N(8)); } }
     if (o.gorro === 'fieltro') q.cyl(0.42, 0.42, 0.03, o.gc || '#4a4238', 0, hd + 0.2, 0, 0, 0, 0, 22).lathe([[0, 0.24], [0.17, 0.235], [0.24, 0.17], [0.27, 0.0]], o.gc || '#4a4238', 0, hd + 0.2, 0, 18).cyl(0.276, 0.28, 0.06, css2(o.gc || '#4a4238', 0.6), 0, hd + 0.24, 0, 0, 0, 0, 18); if (o.gorro === 'gorra') q.ball(0.325, o.gc || '#c4623f', 0, hd + 0.13, -0.01, 1, 0.75, 1, 16).box(0.34, 0.025, 0.24, o.gc || '#c4623f', 0, hd + 0.16, 0.34, 0.15); if (o.gorro === 'cascos') { q.tubo([[-0.33, hd, 0], [-0.26, hd + 0.3, 0], [0, hd + 0.4, 0], [0.26, hd + 0.3, 0], [0.33, hd, 0]], 0.022, '#2a2422', 16, 6); for (const k of [-1, 1]) q.cyl(0.09, 0.09, 0.07, '#2a2422', k * 0.34, hd, 0, 0, 0, PI / 2, 12); }
     const g = q.merged(), M4 = _m.compose(V(o.x || 0, o.y || 0, o.z || 0), _q.setFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0)), V(s, s, s)); g.applyMatrix4(M4); b.g.push(g); return b; };
   // a crowd: FIGS(root, [{ x, y, z, ry, ...the same o }...], th) -> instances grouped by look (n looks -> n draws). pon((i, p) => ({ dy, rz, ry, s })) moves them, every frame
@@ -344,7 +348,7 @@ export async function build(ctx) {
     // shells, footprints
     inst(g, (() => { const b = new Bld(); b.ball(0.05, '#fff1e4', 0, 0.015, 0, 1, 0.5, 0.85, 10); return b.merged(); })(), Array.from({ length: 34 }, (_, i) => { const x = -6 + 30 * hash(i, 61), z = orilla(x) + 1 + 4 * hash(i, 62); return { x, y: alto(x, z), z, s: 0.6 + 0.7 * hash(i, 63), ry: i, col: ['#ffd9c4', '#fff1e4', '#f0b8a4'][i % 3] }; }), 0.005);
     // two technicians far away, soft
-    const TEC = [[-3.9, -3.7, 0.7, { top: '#e8dcc4', pant: '#5a7a8a', gorro: 'gorra', gc: COL.coral, brazos: 'cruz', manga: 0 }], [4.6, -4.1, -0.5, { top: '#4f8a86', pant: '#c8b48c', gorro: 'cascos', pelo: '#6a4a2c', brazos: 'arriba', manga: 0 }]].map(([x, z, ry, o]) => { const q = grp(g, x, alto(x, z), z); q.rotation.y = ry; q.add(bld((b) => fig(b, o), 0.01)); return q; }); TEC[1].add(bld((b) => b.rod([0.34, 1.66, 0.08], [-2.0, 2.35, 0.3], 0.02, '#7f8b92', 6).geo(superE(0.5, 0.16, 0.16, 0.8, 12, 8), '#5c5650', -2.1, 2.32, 0.31, 0, 0, -0.28), 0.007));
+    const TEC = [[-3.9, -3.7, 0.7, { top: '#e8dcc4', pant: '#5a7a8a', gorro: 'fieltro', gc: '#f0dcae', brazos: 'cruz', manga: 0 }], [4.6, -4.1, -0.5, { top: '#4f8a86', pant: '#c8b48c', gorro: 'cascos', pelo: '#6a4a2c', brazos: 'arriba', manga: 0 }]].map(([x, z, ry, o]) => { const q = grp(g, x, alto(x, z), z); q.rotation.y = ry; q.add(bld((b) => fig(b, o), 0.01)); return q; }); TEC[1].add(bld((b) => b.rod([0.34, 1.66, 0.08], [-2.0, 2.35, 0.3], 0.02, '#7f8b92', 6).geo(superE(0.5, 0.16, 0.16, 0.8, 12, 8), '#5c5650', -2.1, 2.32, 0.31, 0, 0, -0.28), 0.007));
 
     // ================ the fairground board at x 6: front (z-) our strong man in petrol karategi; back (z+) the truth: battens, props and a crate
     const TAB = grp(g, 6, 0, 0), HY = 1.70, RX = 0.3, RY = 0.352; const sil = (d = 0) => { const s = new THREE.Shape(), k = 1 + d; s.moveTo(-0.78 * k, 0); s.lineTo(0.78 * k, 0); s.lineTo(0.76 * k, 0.12); s.bezierCurveTo(0.6 * k, 0.3, 0.56 * k, 0.5, 0.62 * k, 0.66); s.bezierCurveTo(0.98 * k, 0.72, 1.06 * k, 1.02, 0.94 * k, 1.2); s.bezierCurveTo(0.84 * k, 1.38, 0.66 * k, 1.4, 0.55 * k, 1.42); s.bezierCurveTo(0.66 * k, 1.86, 0.52 * k, 2.27, 0, 2.29 + d * 0.8); s.bezierCurveTo(-0.52 * k, 2.27, -0.66 * k, 1.86, -0.55 * k, 1.42); s.bezierCurveTo(-0.66 * k, 1.4, -0.84 * k, 1.38, -0.94 * k, 1.2); s.bezierCurveTo(-1.06 * k, 1.02, -0.98 * k, 0.72, -0.62 * k, 0.66); s.bezierCurveTo(-0.56 * k, 0.5, -0.6 * k, 0.3, -0.76 * k, 0.12); s.closePath(); return s; };
@@ -405,9 +409,10 @@ export async function build(ctx) {
     const placa = [-1, 1].map((s) => { const m = outline(mesh(new RoundedBoxGeometry(1.5, 0.31, 0.03, 2, 0.012), PL['']), 0.01); m.position.set(s * 0.89, 0.43, 0.03); R0.add(m); return m; });
     const A = { g: R0, W, H, reset(o = {}) { const v = o.marcador || ['0', '0']; v.forEach((x, i) => { const q = String(x ?? '').padStart(2, ' '); for (const j of [0, 1]) { const { a, b } = S[i * 2 + j]; a.userData.set(q[j]); b.visible = false; } }); A.placas(...(o.placas || ['EL DOBLE', 'EL RUBIO'])); const e = o.marcadorEn || [0, 3.5, -5.6, 0, 1]; R0.position.set(e[0], e[1], e[2]); R0.rotation.set(0, e[3] || 0, 0.006 * sin(NOW * 1.1)); R0.scale.setScalar(e[4] ?? 1); R0.visible = o.marcadorEn !== false; },
       // a leaf falls at t0 (0.18 s, one bounce) on side 0 | 1 (or 'izq' | 'der'). cifra '51' drops both leaves; with pos 0 | 1 a single one
-      cae(lado, cifra, t0, pos) { const i = lado === 'der' || lado === 1 ? 1 : 0, u = (NOW - t0) / 0.18; if (u <= 0) return; const q = String(cifra).padStart(2, ' '), L = pos != null ? [[pos, String(cifra)]] : [[0, q[0]], [1, q[1]]]; for (const [j, ch] of L) { const { a, b } = S[i * 2 + j]; if (u >= 1.9) { a.userData.set(ch); b.visible = false; continue; } b.visible = true; b.userData.set(ch); const k = min(1, u), f = k * k, reb = u > 1 ? 0.34 * sin(PI * min(1, (u - 1) / 0.9)) : 0; b.rotation.x = -(PI * 0.94 * (1 - f) + reb); } R0.rotation.x = 0.03 * sin(min(1, u / 4) * PI * 3) * (1 - min(1, u / 4)); },
+      cae(lado, cifra, t0, pos) { const i = lado === 'der' || lado === 1 ? 1 : 0, u = (NOW - t0) / 0.18; if (u <= 0) return; const q = String(cifra).padStart(2, ' '), L = pos != null ? [[pos, String(cifra)]] : [[0, q[0]], [1, q[1]]]; for (const [j, ch] of L) { const { a, b } = S[i * 2 + j]; if (u >= 1.9) { a.userData.set(ch); b.visible = false; continue; } b.visible = true; const k = min(1, u), f = k * k, reb = u > 1 ? 0.34 * sin(PI * min(1, (u - 1) / 0.9)) : 0, rx = PI * 0.94 * (1 - f) + reb; b.userData.set(rx > PI / 2 ? '' : ch); /* above the hinge we see its back: blank (a 6 upside down read as a 9) */ b.rotation.x = -rx; } R0.rotation.x = 0.03 * sin(min(1, u / 4) * PI * 3) * (1 - min(1, u / 4)); },
       placas(a, b) { placa[0].material = PL[a] || PL['']; placa[1].material = PL[b] || PL['']; }, punto: (dx = 0, dy = 0) => R0.localToWorld(V(dx, dy, 0.1)) }; return A; })();
 
+  const NOCHE = { k: 0 };
   const GIM = (() => { const g = G.gimnasio, XW = 8.3, ZB = -8.2, ZF = 9.6, HT = 6.4;
     // floor of maple boards, tatami of squares with its border
     const arce = rtex(1024, 1024, tablas('#d49a5c', 8, { v: 0.14 })); { const q = new THREE.PlaneGeometry(2 * XW + 3, ZF - ZB + 2); q.rotateX(-PI / 2); const m = mesh(q, toonMat('#ffffff', { map: arce }), { cast: false }); m.position.set(0, -0.045, (ZF + ZB) / 2); arce.repeat.set(5, 5); g.add(m); }
@@ -428,7 +433,7 @@ export async function build(ctx) {
     const XR = -3.02; g.add(bld((b) => { b.box(0.13, 0.07, 9.4, '#dca564', XR, 0.7, 0.2, 0, 0, 0, 0.025).box(0.05, 0.05, 9.3, '#2c5a48', XR, 0.4, 0.2).box(0.06, 0.06, 9.3, '#2c5a48', XR, 0.1, 0.2); for (let i = 0; i < 8; i++) b.box(0.09, 0.7, 0.09, '#2c5a48', XR, 0.35, -4.4 + i * 1.314, 0, 0, 0, 0.015).cyl(0.1, 0.12, 0.05, '#1d3d31', XR, 0.0, -4.4 + i * 1.314, 0, 0, 0, 12); }, 0.009)); const TELAS = Array.from({ length: 7 }, (_, i) => { const m = tela(1.12, 0.27, toonMat(['#c9613f', '#f2dcb2', '#e2a42e', '#1f7c8a'][i % 4], { side: THREE.DoubleSide }), { amp: 0.012, hz: 2 }); m.rotation.y = PI / 2; m.position.set(XR, 0.25, -3.74 + i * 1.314); g.add(m); return m; });
     // the crowd: soft, in the clothes of each year
     const PI4 = ['#f0c09a', '#c98a60', '#8a5638', '#e8b088', '#f4c8a8', '#a86c48']; const R0 = (i, k) => hash(i, k); const mira = (top, i, o) => ({ lod: 0.5, piel: PI4[i % 6], top, ...o });
-    const L83 = [mira('#d8734a', 0, { sit: 1, brazos: 'palmas', boca: 'risa', corte: 'melena', pelo: '#a86a34', pant: '#4a6a8a' }), mira('#f0d9a0', 1, { sit: 1, brazos: 'regazo', boca: 'o', pelo: '#2a1c18', pant: '#7a5a3a' }), mira('#2f7a6a', 2, { sit: 1, brazos: 'palmas', boca: 'risa', corte: 'afro', pelo: '#241815', pant: '#c8a878' }), mira('#e2a42e', 3, { sit: 1, brazos: 'cruz', pelo: '#5a3a22', gorro: 'gorra', gc: '#c4523a', pant: '#4a4e5c' }), mira('#b84a3a', 4, { brazos: 'arriba', boca: 'risa', corte: 'melena', pelo: '#e0b060', pant: '#5a7a9a' }), mira('#f4ead2', 5, { brazos: 'arriba', boca: 'risa', pelo: '#2a1c18', pant: '#3a5a6a' }), mira('#5a94a0', 3, { brazos: 'palmas', boca: 'risa', corte: 'mono', pelo: '#7a4a2a', falda: 1, pant: '#c9613f' })];
+    const L83 = [mira('#d8734a', 0, { sit: 1, brazos: 'palmas', boca: 'risa', corte: 'melena', pelo: '#a86a34', pant: '#4a6a8a' }), mira('#f0d9a0', 1, { sit: 1, brazos: 'regazo', boca: 'o', pelo: '#2a1c18', pant: '#7a5a3a' }), mira('#2f7a6a', 2, { sit: 1, brazos: 'palmas', boca: 'risa', corte: 'afro', pelo: '#241815', pant: '#c8a878' }), mira('#e2a42e', 3, { sit: 1, brazos: 'cruz', pelo: '#5a3a22', raya: -1, pant: '#4a4e5c' }), mira('#b84a3a', 4, { brazos: 'arriba', boca: 'risa', corte: 'melena', pelo: '#e0b060', pant: '#5a7a9a' }), mira('#f4ead2', 5, { brazos: 'arriba', boca: 'risa', pelo: '#2a1c18', pant: '#3a5a6a' }), mira('#5a94a0', 3, { brazos: 'palmas', boca: 'risa', corte: 'mono', pelo: '#7a4a2a', falda: 1, pant: '#c9613f' })];
     const L25 = [mira('#3a5a7a', 1, { sit: 1, brazos: 'palmas', boca: 'risa', pelo: '#2a1c18', pant: '#2e3440' }), mira('#e8e4da', 0, { sit: 1, brazos: 'regazo', boca: 'risa', corte: 'melena', pelo: '#6a4428', pant: '#5a6470' }), mira('#7a9a8a', 2, { sit: 1, brazos: 'palmas', boca: 'risa', corte: 'mono', pelo: '#241815', pant: '#3a3e4a' }), mira('#b8584a', 4, { sit: 1, brazos: 'cruz', pelo: '#a8a49c', pant: '#4a4e5c' }), mira('#d8a24a', 5, { brazos: 'arriba', boca: 'risa', pelo: '#2a1c18', pant: '#2e3440' }), mira('#4a7a8a', 3, { brazos: 'arriba', boca: 'risa', corte: 'melena', pelo: '#c08a48', pant: '#5a6470' }), mira('#f0ead8', 0, { brazos: 'palmas', boca: 'risa', pelo: '#5a3a22', pant: '#3a4a5a' })];
     const GENTE = []; const pone = (x, y, z, ry, k) => { const pie = R0(k, 5) < 0.34; GENTE.push({ x: x + 0.1 * (R0(k, 6) - 0.5), y: pie ? y : y + 0.345, z: z + 0.16 * (R0(k, 7) - 0.5), ry: ry + 0.3 * (R0(k, 8) - 0.5), s: pie ? 0.82 + 0.1 * R0(k, 9) : 0.9 + 0.1 * R0(k, 9), look: pie ? 4 + floor(R0(k, 11) * 3) % 3 : floor(R0(k, 11) * 4) % 4, f: R0(k, 12) }); }; let k = 0;
     for (const z of [-4.2, -3.3, -2.4, -1.5, -0.6, 0.25]) GENTE.push({ x: -3.74, y: 0.345, z, ry: PI / 2, s: 0.94, look: (k++ * 3) % 4, f: hash(k, 3) }); for (let i = 0; i < 4; i++) for (let j = 0; j < 12; j++) { if (i > 0 || j < 8) pone(-4.75 - i * 0.85, YS[i + 1], -5.1 + j * 0.96 + 0.3 * (i % 2), PI / 2, k++); if (i < 3) pone(5.1 + i * 0.85, YS[i + 1], -5.1 + j * 0.96 + 0.3 * (i % 2), -PI / 2, k++); } for (let i = 0; i < 2; i++) for (let j = 0; j < 8; j++) { pone(-3.3 + j * 0.92 + 0.3 * i, YS[i + 1], -6.25 - i * 0.85, 0, k++); pone(-4.4 + j * 1.15 + 0.3 * i, YS[i + 1], 8.05 + i * 0.85, PI, k++); }
@@ -443,14 +448,14 @@ export async function build(ctx) {
     // ---------------- the standing mike (its head can be taken)
     const MIC = grp(g, -3.2, 0, 1.78), MICH = grp(MIC, 0, 1.12, 0.06); MIC.add(bld((b) => b.cyl(0.17, 0.19, 0.045, '#3a3430', 0, 0.0225, 0, 0, 0, 0, 22).cyl(0.014, 0.014, 1.1, '#c9ced4', 0, 0.57, 0, 0, 0, 0, 10).cyl(0.024, 0.024, 0.1, '#5c6068', 0, 0.62, 0, 0, 0, 0, 10).cyl(0.03, 0.024, 0.07, '#5c6068', 0, 1.12, 0.02, 0.5, 0, 0, 10), 0.007)); MICH.add(bld((b) => b.cyl(0.028, 0.02, 0.17, '#4a4e56', 0, 0.0, 0.0, 0.7, 0, 0, 12).ball(0.052, '#b9c0c6', 0, 0.09, 0.075, 1, 1.05, 1, 14).cyl(0.053, 0.053, 0.014, '#e2a42e', 0, 0.085, 0.07, 0.7, 0, 0, 16), 0.007));
     // ---------------- the shoot of 1983: camera on tripod, light on a stand, boom with its man
-    const ROD = grp(g); { const q = grp(ROD, 1.62, 0, -4.35); q.rotation.y = -0.5 - PI / 2; q.add(bld((b) => { PLAYA.TRIPODE(b, 1.02); const m = new Bld(); PLAYA.CAMARA(m, { col: '#4a4038' }); const k2 = m.merged(); k2.translate(0, 1.33, 0); b.g.push(k2); }, 0.01)); const q2 = grp(ROD, 1.95, 0, -4.9); q2.rotation.y = -0.3; q2.add(bld((b) => fig(b, { top: '#c9a878', pant: '#4a5a6a', gorro: 'gorra', gc: '#2c5a48', brazos: 'carga', piel: '#e8b088', lod: 0.8 }), 0.01)); }
+    const ROD = grp(g); { const q = grp(ROD, 1.62, 0, -4.35); q.rotation.y = -0.5 - PI / 2; q.add(bld((b) => { PLAYA.TRIPODE(b, 1.02); const m = new Bld(); PLAYA.CAMARA(m, { col: '#4a4038' }); const k2 = m.merged(); k2.translate(0, 1.33, 0); b.g.push(k2); }, 0.01)); const q2 = grp(ROD, 1.95, 0, -4.9); q2.rotation.y = -0.3; q2.add(bld((b) => fig(b, { top: '#c9a878', pant: '#4a5a6a', gorro: 'cascos', brazos: 'carga', piel: '#e8b088', lod: 0.8 }), 0.01)); }
     const focoM = emis('#fff2cc', 1.5), FOCO = grp(ROD, -2.35, 0, -4.7); FOCO.rotation.y = 0.45; FOCO.add(bld((b) => { for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 0.4; b.rod([0, 0.6, 0], [cos(a) * 0.44, 0, sin(a) * 0.44], 0.02, '#5c6068', 6); } b.rod([0, 0.4, 0], [0, 2.3, 0], 0.024, '#8b9099', 8).cyl(0.27, 0.2, 0.36, '#3a3f46', 0, 2.42, 0.02, PI / 2 + 0.25, 0, 0, 20).rod([-0.3, 2.42, 0], [0.3, 2.42, 0], 0.02, '#5c6068', 6); for (const [s, r] of [[-1, 0.5], [1, -0.5]]) b.box(0.03, 0.42, 0.26, '#2c3036', s * 0.3, 2.38, 0.28, 0.2, s * 0.5, 0); void 0; }, 0.009)); { const m = new THREE.Mesh(new THREE.CircleGeometry(0.235, 22), focoM); m.position.set(0, 2.37, 0.205); m.rotation.x = 0.25; FOCO.add(m); } const FH = glowSpr(FOCO, '#fff0c4', 1.5, 0, 2.36, 0.3, 0.5);
     const PERT = grp(ROD, 0, 0, 0); PERT.add(bld((b) => b.rod([0, 0, 0], [3.1, 0.75, -0.5], 0.018, '#8b9099', 6).geo(superE(0.5, 0.15, 0.15, 0.8, 14, 8), '#6a625a', -0.2, -0.05, 0.03, 0, 0, 0.2), 0.008));
     // flashes in the stands: soft, one at a time
     const FLA = Array.from({ length: 5 }, (_, i) => glowSpr(g, '#fffbe8', 1.1, -4.7 - 0.85 * (i % 3), 1.75 + 0.42 * (i % 3), -4 + i * 1.7, 0));
     const cD = new THREE.Color('#ffffff'), cN = new THREE.Color('#33507e'), _y = V(); void _y;
-    ESTADO.gimnasio = (t, d, c) => { const o = (d && d.gimnasio) || {}, e = clamp01(o.epoca ?? 0), n = e > 0 && e < 1 ? 0.5 - 0.5 * cos(TAU * 3 * e) : 0, an = o.animo ?? 0.4, hoy = e > 0.5; vid.color.copy(cD).lerp(cN, n).multiplyScalar(1.06); hazM.opacity = 0.13 * (1 - n) * (1 + 0.12 * sin(t * 0.9)); LUZ.mezcla({ hemi: ['#8fa8e0', '#5a4a5c', 0.44], sun: ['#c4d4ff', 0.95], fill: ['#ffd8a0', 0.66], rim: ['#a8c0ff', 1.5], bg: '#2c3a54', fog: '#55587a', expo: 0.88 }, n); if (e > 0) LUZ.mezcla({ hemi: ['#f6f8f6', '#b88a66', 1.0], sun: ['#fff8ea', 2.1] }, 0.6 * e * (1 - n));
-      MARCADOR.reset({ marcador: o.marcador, placas: o.placas || (hoy ? ['MIYAGI', 'DANIEL SAN'] : undefined), marcadorEn: o.marcadorEn }); PUB[0].visible(!hoy); PUB[1].visible(hoy); PUB[hoy ? 1 : 0].pon((i, p) => { const pie = p.look % 7 > 3, w = t * (5 + 2.4 * p.f) + p.f * 20, j = abs(sin(w)) * an; return { dy: j * (pie ? 0.15 : 0.03), rz: 0.05 * sin(w * 0.5) * (0.4 + an), ry: 0.12 * sin(t * 0.7 + p.f * 30), sy: 1 - 0.03 * an * cos(w * 2) }; });
+    ESTADO.gimnasio = (t, d, c) => { const o = (d && d.gimnasio) || {}, e = clamp01(o.epoca ?? 0), n = e > 0 && e < 1 ? 0.5 - 0.5 * cos(TAU * 3 * e) : 0, an = o.animo ?? 0.4, hoy = e > 0.5; NOCHE.k = n; vid.color.copy(cD).lerp(cN, n).multiplyScalar(1.06); hazM.opacity = 0.13 * (1 - n) * (1 + 0.12 * sin(t * 0.9)); LUZ.mezcla({ hemi: ['#a9b4dc', '#6a5658', 0.62], sun: ['#d6ddff', 1.05], fill: ['#ffdcac', 0.8], rim: ['#a8c0ff', 1.5], bg: '#2c3a54', fog: '#55587a', expo: 0.88 }, n); if (e > 0) LUZ.mezcla({ hemi: ['#f6f8f6', '#b88a66', 1.0], sun: ['#fff8ea', 2.1] }, 0.6 * e * (1 - n));
+      MARCADOR.reset({ marcador: o.marcador, placas: o.placas || (hoy ? ['MIYAGI', 'DANIEL SAN'] : undefined), marcadorEn: o.marcadorEn }); PUB[0].visible(!hoy); PUB[1].visible(hoy); PUB[hoy ? 1 : 0].pon((i, p) => { if (o.claro && p.x < -3 && p.x > o.claro[2] && p.z > o.claro[0] && p.z < o.claro[1]) return { s: 0 }; /* claro: [z0, z1, x]: nobody that near the lens */ const pie = p.look % 7 > 3, w = t * (5 + 2.4 * p.f) + p.f * 20, j = abs(sin(w)) * an; return { dy: j * (pie ? 0.15 : 0.03), rz: 0.05 * sin(w * 0.5) * (0.4 + an), ry: 0.12 * sin(t * 0.7 + p.f * 30), sy: 1 - 0.03 * an * cos(w * 2) }; });
       const u1 = sstep(0.12, 0.55, e), u2 = sstep(0.45, 0.88, e); L1.visible = u1 < 1; L1.position.y = 3.2 * u1; L2.visible = u2 > 0; L2.position.y = 3.2 * (1 - u2); HALO.forEach((h, i) => { h.visible = u1 < 0.6; h.material.opacity = (0.32 + 0.4 * n) * (1 - u1 / 0.6) * (1 + 0.05 * sin(t * 7 + i * 2)); }); L1.rotation.z = 0.006 * sin(t * 1.2);
       TELAS.forEach((m) => m.onda(t)); const [bi, bl] = BAN; bl.forEach((p, i) => { _m.compose(V(p.x, p.y, p.z), _q.setFromEuler(_e.set(0.35 * sin(t * 2.1 + p.x * 1.3 + p.z), 0.12 * sin(t * 1.3 + i), 0)), V(1, 1, 1)); bi.setMatrixAt(i, _m); if (bi.userData.ink) bi.userData.ink.setMatrixAt(i, _m); }); bi.instanceMatrix.needsUpdate = true; if (bi.userData.ink) bi.userData.ink.instanceMatrix.needsUpdate = true;
       ROD.visible = !!(o.rodaje ?? (e === 0)); FH.material.opacity = 0.5 + 0.05 * sin(t * 9); const pe = o.pertiga || [0.1, 3.15, -2.6]; PERT.position.set(pe[0], pe[1] + 0.05 * sin(t * 1.4), pe[2]); PERT.rotation.z = 0.02 * sin(t * 1.1); JUEZ.visible = o.juez !== false; MIC.visible = o.micro !== false; MICH.visible = o.micro !== 'pie'; const me = o.microEn || [-3.2, 1.78]; MIC.position.set(me[0], 0, me[1]); FLA.forEach((s, i) => { const u = ((t * 0.55 + i * 0.37) % 1 + 1) % 1, f = o.flashes || 0; s.visible = f > 0 && u < 0.14; s.material.opacity = f * 0.9 * (1 - u / 0.14); }); void c; };
@@ -490,7 +495,7 @@ export async function build(ctx) {
     const RES = [[-3.9, 4.6], [3.7, 3.6], [-2.5, 6.3], [2.5, 6.6], [4.7, 5.6], [-5.0, 6.9], [-2.4, 8.8], [2.4, 9.0], [4.6, 8.2]]; { const b = new Bld(); for (const [x, z] of RES) { const q = new Bld(); mantel(q, 0.46, 0.72, '#c9a8a4'); const m = q.merged(); m.translate(x, 0, z); b.g.push(m); } g.add(b.mesh(0.009, { mat: VCD() })); for (const [x, z] of RES) lampara(g, x, 0.735, z, 0.95); }
     const PUBS = []; RES.forEach(([x, z], i) => { for (const s of [-1, 1]) PUBS.push({ x: x + s * 0.68, y: 0.3, z: z + 0.24, ry: PI - s * 0.35, s: 0.95, look: (i * 2 + (s + 1) / 2) % 4, f: hash(i, s + 5), col: '#7a5a78' }); }); const PUB = FIGS(g, [{ sit: 1, lod: 0.5, top: '#6a3a5a', piel: '#c08a78', pelo: '#2a1420', brazos: 'regazo' }, { sit: 1, lod: 0.5, top: '#8a4a5a', piel: '#d09a80', pelo: '#4a2430', corte: 'melena', brazos: 'cruz' }, { sit: 1, lod: 0.5, top: '#3a4a6a', piel: '#8a5a50', pelo: '#1c0f1c', brazos: 'regazo' }, { sit: 1, lod: 0.5, top: '#5a5070', piel: '#c89080', pelo: '#3a2028', corte: 'mono', brazos: 'cruz' }], PUBS, 0.009);
     // backs in shadow at the foot of the stage (silent)
-    const NUC = FIGS(g, [{ sit: 1, lod: 0.8, top: '#241430', piel: '#2c1830', pelo: '#1a0c20', brazos: 'cruz' }], Array.from({ length: 5 }, (_, i) => ({ x: -1.02 + i * 0.5 + 0.08 * (hash(i, 3) - 0.5), y: 0.27 + 0.05 * hash(i, 6), z: 1.5 + 0.1 * (i % 2), ry: PI, s: 0.64, f: hash(i, 4) })), 0.006); NUC.M.forEach(({ m }) => { m.material = new THREE.MeshBasicMaterial({ color: '#0d0713' }); if (m.userData.ink) m.userData.ink.visible = false; });
+    const NUC = FIGS(g, ['corto', 'rizos', 1, 'corto'].map((k) => ({ silueta: k, top: '#241430' })), Array.from({ length: 5 }, (_, i) => ({ x: -1.02 + i * 0.5 + 0.08 * (hash(i, 3) - 0.5), y: 0.27 + 0.05 * hash(i, 6), z: 1.5 + 0.1 * (i % 2), ry: PI, s: 0.64, f: hash(i, 4) })), 0.006); NUC.M.forEach(({ m }) => { m.material = new THREE.MeshBasicMaterial({ color: '#170c20' }); if (m.userData.ink) m.userData.ink.visible = false; });
     // the standing mike of the stage
     const MP = grp(g, 0.62, ES, 0.75), MPH = grp(MP, 0, 1.12, 0.05); MP.add(bld((b) => b.cyl(0.16, 0.18, 0.04, '#3a2434', 0, 0.02, 0, 0, 0, 0, 22).cyl(0.013, 0.013, 1.1, '#e0c890', 0, 0.56, 0, 0, 0, 0, 10).cyl(0.028, 0.022, 0.07, '#6a5a60', 0, 1.12, 0.02, 0.5, 0, 0, 10), 0.006)); MPH.add(bld((b) => b.cyl(0.026, 0.02, 0.16, '#4a4e56', 0, 0, 0, 0.7, 0, 0, 12).ball(0.05, '#d0d4d8', 0, 0.085, 0.07, 1, 1.05, 1, 14), 0.006));
     const MOTAS = Array.from({ length: 26 }, (_, i) => glowSpr(g, '#ffe8c0', 0.03 + 0.03 * hash(i, 1), 0, 0, 0, 0.4)), _c = new THREE.Color(), D = V();
@@ -505,7 +510,7 @@ export async function build(ctx) {
 
   // ================================================================================================ THE POSTCARD that is a harbour: a worn card of 0.42 x 0.29 that is really the mouth of a box 0.2 deep. Own colours, it does not depend on the light of the place
   //   POSTAL.pon(P (centre of the card, world), { yaw (where its face looks: PI = z-), pitch, roll, humo: 0-1, sepia: 0-1, aviones: 0-1 (three little planes that go away over the mountain), plana: true (just the card, no depth: seen from behind or from the side) })
-  const POSTAL = (() => { const uSep = { value: 0 }, uCam = { value: V(0, 0, 1) }, uInv = { value: new THREE.Matrix4() }, uMat = { value: new THREE.Matrix4() }, W = 0.42, H = 0.29, w = 0.376, h = 0.246, D = 0.2, bas = (o = {}) => { const m = new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: !o.map, toneMapped: false, fog: false, side: THREE.DoubleSide, ...Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'marco')) }); m.onBeforeCompile = (s) => { s.uniforms.uSep = uSep; s.uniforms.uCam = uCam; s.uniforms.uInv = uInv; s.uniforms.uMat = uMat; s.vertexShader = 'varying vec3 vLo; uniform mat4 uInv, uMat;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLo = (uInv * modelMatrix * vec4(position, 1.)).xyz;').replace('#include <project_vertex>', '#include <project_vertex>\n if (vLo.z < 0.) { vec4 cl_ = projectionMatrix * viewMatrix * uMat * vec4(vLo.xy, vLo.z * .02 - .0004, 1.); gl_Position.z = cl_.z / cl_.w * gl_Position.w; }'); s.fragmentShader = 'uniform float uSep; uniform vec3 uCam; varying vec3 vLo;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n' + (o.marco ? '' : ' if (uCam.z < 0.001) discard; { float k_ = uCam.z / (uCam.z - min(vLo.z, 0.)); vec2 q_ = uCam.xy + (vLo.xy - uCam.xy) * k_; if (abs(q_.x) > ' + (w / 2 + 0.001).toFixed(4) + ' || abs(q_.y) > ' + (h / 2 + 0.001).toFixed(4) + ') discard; }')).replace('#include <color_fragment>', '#include <color_fragment>\n float lu_ = dot(diffuseColor.rgb, vec3(.3,.59,.11)); diffuseColor.rgb = mix(diffuseColor.rgb, pow(vec3(lu_), vec3(.92))*vec3(1.06,.84,.56)+vec3(.035,.02,.0), uSep);'); }; m.customProgramCacheKey = () => 'postal' + (o.map ? 1 : 0) + (o.marco ? 'm' : ''); delete m.marco; return m; }; const MB = bas(), INK = bas({ color: '#1c1210', vertexColors: false, side: THREE.BackSide }); INK.customProgramCacheKey = () => 'postalink';
+  const POSTAL = (() => { const uSep = { value: 0 }, uCam = { value: V(0, 0, 1) }, uInv = { value: new THREE.Matrix4() }, uMat = { value: new THREE.Matrix4() }, W = 0.42, H = 0.29, w = 0.376, h = 0.246, D = 0.2, bas = (o = {}) => { const m = new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: !o.map, toneMapped: false, fog: false, side: THREE.DoubleSide, ...Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'marco')) }); m.onBeforeCompile = (s) => { s.uniforms.uSep = uSep; s.uniforms.uCam = uCam; s.uniforms.uInv = uInv; s.uniforms.uMat = uMat; s.vertexShader = 'varying vec3 vLo; uniform mat4 uInv, uMat;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLo = (uInv * modelMatrix * vec4(position, 1.)).xyz;').replace('#include <project_vertex>', '#include <project_vertex>\n if (vLo.z < 0.) { vec4 cl_ = projectionMatrix * viewMatrix * uMat * vec4(vLo.xy, vLo.z * .02 - .0004, 1.); gl_Position.z = cl_.z / cl_.w * gl_Position.w; }'); s.fragmentShader = 'uniform float uSep; uniform vec3 uCam; varying vec3 vLo;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n' + (o.marco ? '' : ' if (uCam.z < 0.001) discard; { float k_ = uCam.z / (uCam.z - min(vLo.z, 0.)); vec2 q_ = uCam.xy + (vLo.xy - uCam.xy) * k_; if (abs(q_.x) > ' + (w / 2 + 0.001).toFixed(4) + ' || abs(q_.y) > ' + (h / 2 + 0.001).toFixed(4) + ') discard; }')).replace('#include <color_fragment>', '#include <color_fragment>\n float lu_ = dot(diffuseColor.rgb, vec3(.3,.59,.11)); float rj_ = smoothstep(.28,.42, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, pow(vec3(lu_), vec3(.92))*vec3(1.06,.84,.56)+vec3(.035,.02,.0), uSep * (1. - rj_));'); }; m.customProgramCacheKey = () => 'postal' + (o.map ? 1 : 0) + (o.marco ? 'm' : ''); delete m.marco; return m; }; const MB = bas(), INK = bas({ color: '#1c1210', vertexColors: false, side: THREE.BackSide }); INK.customProgramCacheKey = () => 'postalink';
     const luz = (g, k = 0.36) => { const n = g.attributes.normal, c = g.attributes.color; for (let i = 0; i < c.count; i++) { const q = 1 - k + k * clamp01(0.5 + 0.55 * n.getY(i) + 0.3 * n.getZ(i) - 0.25 * n.getX(i)) * 1.35; c.setXYZ(i, c.getX(i) * q, c.getY(i) * q, c.getZ(i) * q); } return g; }, tinta = (g, th) => { const q = g.clone(), p = q.attributes.position, n = q.attributes.normal, M = new Map(), key = (i) => [p.getX(i), p.getY(i), p.getZ(i)].map((v) => round(v * 2e4)).join(); for (let i = 0; i < p.count; i++) { const k = key(i), v = M.get(k) || M.set(k, V()).get(k); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); } for (const v of M.values()) v.normalize(); const K = Array.from({ length: p.count }, (_, i) => key(i)); for (let i = 0; i < p.count; i++) { const v = M.get(K[i]); p.setXYZ(i, p.getX(i) + v.x * th, p.getY(i) + v.y * th, p.getZ(i) + v.z * th); } return new THREE.Mesh(q, INK); };
     const G0 = new THREE.Group(), DI = grp(G0), CJ = grp(G0); const pieza = (fn, th = 0, par = DI) => { const b = new Bld(); fn(b); const g = luz(b.merged()), m = new THREE.Mesh(g, MB); if (th) m.add(tinta(g, th)); m.castShadow = false; par.add(m); return m; };
     // the box: sky at the back and on the sides, water as floor
@@ -518,16 +523,16 @@ export async function build(ctx) {
     // three far columns of dark smoke
     const HU = [[-0.085, -0.13, 1.0], [0.02, -0.135, 1.25], [0.12, -0.128, 0.9]].map(([x, z, s]) => { const q = grp(DI, x, -0.045, z); return { q, s, b: Array.from({ length: 9 }, (_, i) => { const m = pieza((b) => b.geo(superE(0.036, 0.032, 0.03, 1, 12, 8), ['#3a3434', '#4a4240', '#5c5250'][i % 3], 0, 0, 0), 0.0008, q); return m; }) }; });
     // three small planes: seen from behind and above, a red circle on each wing
-    const AV = [0, 1, 2].map(() => { const q = grp(DI); pieza((b) => { b.geo(superE(0.0065, 0.0065, 0.034, 0.9, 10, 8), '#7f8f6a', 0, 0, 0).geo(superE(0.056, 0.0022, 0.0125, 0.7, 14, 6), '#8f9e78', 0, 0, -0.003).geo(superE(0.02, 0.0018, 0.006, 0.7, 10, 6), '#8f9e78', 0, 0.001, 0.0145).geo(superE(0.0016, 0.009, 0.007, 0.8, 8, 6), '#7f8f6a', 0, 0.005, 0.0145).geo(superE(0.0045, 0.004, 0.01, 0.9, 8, 6), '#bfd8dc', 0, 0.004, -0.002); for (const s of [-1, 1]) b.cyl(0.0043, 0.0043, 0.0008, '#d03a2c', s * 0.018, 0.0016, -0.003, 0, 0, 0, 14); }, 0.0009, q); return q; });
+    const AV = [0, 1, 2].map(() => { const q = grp(DI); pieza((b) => { b.geo(superE(0.0065, 0.0065, 0.034, 0.9, 10, 8), '#414b3a', 0, 0, 0).geo(superE(0.056, 0.0022, 0.0125, 0.7, 14, 6), '#4f5b46', 0, 0, -0.003).geo(superE(0.02, 0.0018, 0.006, 0.7, 10, 6), '#4f5b46', 0, 0.001, 0.0145).geo(superE(0.0016, 0.009, 0.007, 0.8, 8, 6), '#414b3a', 0, 0.005, 0.0145).geo(superE(0.0045, 0.004, 0.01, 0.9, 8, 6), '#bfd8dc', 0, 0.004, -0.002); for (const s of [-1, 1]) b.cyl(0.0056, 0.0056, 0.0008, '#d03a2c', s * 0.018, 0.0016, -0.003, 0, 0, 0, 14); }, 0.0009, q); return q; });
     // the card: border with worn corners and edges, thickness, back with its lines (nothing legible)
     { const s = new THREE.Shape(), r = 0.012; const e = (x, y) => [x, y]; void e; s.moveTo(-W / 2 + r, -H / 2); s.lineTo(W / 2 - r, -H / 2 + 0.001); s.quadraticCurveTo(W / 2 + 0.001, -H / 2, W / 2, -H / 2 + r); s.lineTo(W / 2, H / 2 - r * 1.6); s.lineTo(W / 2 - r * 1.5, H / 2); s.lineTo(-W / 2 + r, H / 2); s.quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - r); s.lineTo(-W / 2, -H / 2 + r); s.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + r, -H / 2); const p = new THREE.Path(), a = w / 2, b = h / 2; p.moveTo(-a, -b); p.lineTo(-a, b); p.lineTo(a, b); p.lineTo(a, -b); p.closePath(); s.holes.push(p); const q = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false }), uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / W + 0.5, uv.getY(i) / H + 0.5); const m = new THREE.Mesh(q, [bas({ marco: 1, map: tex(840, 580, (c, X, Y) => { speck('#fbf0d6', ['#e8d4a8', '#f6e6c0', '#d8bf90'], 260, 0.5, 1, 6, 4)(c, X, Y); c.strokeStyle = '#b89868'; c.globalAlpha = 0.6; c.lineWidth = 5; c.strokeRect(3, 3, X - 6, Y - 6); c.lineWidth = 3; for (let i = 0; i < 14; i++) { c.beginPath(); const x = hash(i, 1) * X, y = i % 2 ? hash(i, 2) * 40 : Y - hash(i, 2) * 40; c.moveTo(x, y); c.lineTo(x + 50 * (hash(i, 3) - 0.5), y + 22 * (hash(i, 4) - 0.5)); c.stroke(); } c.globalAlpha = 1; c.strokeStyle = '#8a6a44'; c.lineWidth = 4; c.strokeRect((X - X * w / W) / 2 - 3, (Y - Y * h / H) / 2 - 3, X * w / W + 6, Y * h / H + 6); }) }), MB2()]); outline(m, 0.0022); G0.add(m); function MB2() { return new THREE.MeshBasicMaterial({ color: '#e8d4a8', toneMapped: false, fog: false }); } }
     { const m = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, h + 0.01, D + 0.01), new THREE.MeshBasicMaterial({ color: '#e8d4a8', side: THREE.FrontSide, toneMapped: false, fog: false })); m.position.z = -D / 2 - 0.006; m.visible = false; CJ.add(m); const r = new THREE.Mesh(new THREE.PlaneGeometry(W, H), toonMat('#ffffff', { map: tex(420, 290, (c, X, Y) => { speck('#f0dfb8', ['#e0c890', '#f6e8c8'], 120, 0.5, 1, 5, 7)(c, X, Y); c.strokeStyle = '#a8946c'; c.lineWidth = 3; c.beginPath(); c.moveTo(X / 2, 40); c.lineTo(X / 2, Y - 40); c.stroke(); for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(X / 2 + 24, 120 + i * 34); c.lineTo(X - 30, 120 + i * 34); c.stroke(); } c.strokeRect(X - 84, 26, 56, 66); c.strokeStyle = '#6a7a90'; for (let i = 0; i < 6; i++) { c.beginPath(); for (let x = 26; x < X / 2 - 24; x += 6) c.lineTo(x, 70 + i * 30 + 5 * sin(x * 0.4 + i) + 3 * sin(x * 0.17)); c.stroke(); } }) })); r.rotation.y = PI; r.position.z = -0.003; CJ.add(r); }
     const R = prop(G0); G0.traverse((m) => { if (m.isMesh && m.parent !== CJ) m.onBeforeRender = (r, sc, cam) => { uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(uInv.value); }; if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; } }); return { g: R, W, H, sitio: () => { const [x, , z] = SIT.club.vet2; return W3('club', x, altoCara(C.veteranos[2]) - 0.46, z - 0.6); },
       pon(P, o = {}) { const t = NOW; R.visible = true; R.position.copy(P); R.rotation.set(o.pitch || 0, o.yaw ?? PI, o.roll || 0, 'YXZ'); R.scale.setScalar(o.s ?? 1); R.updateMatrixWorld(true); uMat.value.copy(R.matrixWorld); uInv.value.copy(R.matrixWorld).invert(); DI.visible = !o.plana; uSep.value = o.sepia || 0; agua.offset.set(0.01 * sin(t * 1.1), t * 0.02); NAV.forEach((q, i) => { q.position.y = -0.05 + 0.0012 * sin(t * 1.6 + i * 1.4); q.rotation.z = 0.02 * sin(t * 1.2 + i); }); PALM.forEach((q, i) => { q.rotation.z = 0.08 * sin(t * 1.5 + i * 1.8); });
         const H0 = o.humo || 0; HU.forEach(({ q, s, b }, j) => { const k = clamp01(H0 * 1.25 - j * 0.12); q.visible = k > 0.01; b.forEach((m, i) => { const u = (i + ((t * 0.55 + j * 0.3) % 1)) / 9, a = sstep(0, 0.12, k - u * 0.85); m.visible = a > 0.02; m.scale.setScalar(max(0.001, s * a * (0.42 + 1.15 * u) * (u > 0.86 ? 1 - (u - 0.86) / 0.14 : 1))); m.position.set(0.03 * u * u * s + 0.004 * sin(i * 2 + t), 0.128 * s * u, 0.003 * sin(i * 3)); }); });
-        const A0 = o.aviones || 0; AV.forEach((q, i) => { const u = clamp01(A0 * 1.1 - i * 0.05); q.visible = A0 > 0.001 && A0 < 0.999; q.position.set(lerp(-0.12, 0.05, u) + [0, 0.052, 0.012][i], lerp(-0.004, 0.066, u) + [0.012, 0.0, 0.034][i] + 0.0015 * sin(t * 5 + i), lerp(-0.03, -0.14, u)); q.rotation.set(0.32, -0.75, -0.16 + 0.05 * sin(t * 3 + i), 'YXZ'); q.scale.setScalar(lerp(1.25, 0.72, u)); }); return R; } }; })();
+        const A0 = o.aviones || 0; AV.forEach((q, i) => { const u = clamp01(A0 * 1.1 - i * 0.05); q.visible = A0 > 0.001 && A0 < 0.999; q.position.set(lerp(-0.12, 0.05, u) + [0, 0.052, 0.012][i], lerp(-0.004, 0.066, u) + [0.012, 0.0, 0.034][i] + 0.0015 * sin(t * 5 + i), lerp(-0.03, -0.14, u)); q.rotation.set(0.32, -0.75, -0.16 + 0.05 * sin(t * 3 + i), 'YXZ'); q.scale.setScalar(lerp(1.5, 0.8, u)); }); return R; } }; })();
   // ================================================================================================ THE PLATFORM (1943): a small wooden station, first light, wet floor. Origin = the boy. x+ = where they walk; z- the station wall (z -2.9) and the long bench (seat y 0.44, z -0.75); z+ the edge of the platform (z 4.4), the track and a dark train far behind the steam (z 8)
-  //   anden: { vapor: 0-1 (1 = the steam covers the whole frame), sombra: 0-1 (a shadow with a hat that comes from the right and climbs over the boy: shoes, knees, face; real shadow), tren: false (hide the train: cameras at z > 6), gente: 0-1, columnas: false, respaldo: false (the back of the bench: cameras behind the boy), bajo: 0-1 (low steam, default 0.75) }
+  //   anden: { vapor: 0-1 (1 = the steam covers the whole frame), sombra: 0-1 (a shadow with a hat that comes from the right and climbs over the boy: shoes, knees, face... and at 1 the hat is on the wall, above him; real shadow. If the shot gives `sombra`, even 0, its sun is low and frontal), sol: [az, el] (the sun of the shot, default [38, 26]), tren: false (hide the train: cameras at z > 6), gente: 0-1, columnas: false, respaldo: false (the back of the bench: cameras behind the boy), bajo: 0-1 (low steam, default 0.75) }
   const ANDEN = (() => { const g = G.anden, X0 = -15, X1 = 17, XC = 1; K.sky(g, { top: '#7f97b4', mid: '#b9c6d2', hor: '#f6e6c4', r: 260 });
     { const piedra = rtex(1024, 1024, (c, W, H) => { const n = 6; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const ww = W / 4, h = H / n, x = ((j + (i % 2) * 0.5) * ww) % W, k = hash(i, j + 3); for (const dx of [0, -W]) { c.fillStyle = ['#77828f', '#828d99', '#6d7986', '#7c8896'][floor(k * 4)]; c.fillRect(x + dx, i * h, ww, h); c.strokeStyle = '#525d6a'; c.lineWidth = 6; c.strokeRect(x + dx, i * h, ww, h); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 4; c.beginPath(); c.moveTo(x + dx + 8, i * h + 8); c.lineTo(x + dx + ww - 8, i * h + 8); c.stroke(); } } for (let i = 0; i < 90; i++) { c.globalAlpha = 0.16; c.fillStyle = i % 2 ? '#dfe8ee' : '#4a5562'; c.beginPath(); c.ellipse(hash(i, 1) * W, hash(i, 2) * H, 6 + 30 * hash(i, 3), 2 + 6 * hash(i, 4), 0, 0, 7); c.fill(); } c.globalAlpha = 1; }, 8, 2); const m = mesh(new THREE.BoxGeometry(X1 - X0, 0.8, 7.6), toonMat('#ffffff', { map: piedra }), { cast: false }); m.position.set(XC, -0.4, 0.6); g.add(m); g.add(bld((b) => { b.box(X1 - X0, 0.12, 0.34, '#c8b88c', XC, -0.02, 4.28, 0, 0, 0, 0.02).box(X1 - X0, 0.7, 0.1, '#59626e', XC, -0.45, 4.42); for (let i = 0; i < 30; i++) b.box(0.24, 0.1, 2.5, '#4e4038', X0 + i * 1.08, -0.78, 6.4); for (const z of [5.7, 7.1]) b.box(X1 - X0, 0.12, 0.08, '#8b95a0', XC, -0.68, z); }, 0.01, { cast: false })); const q = flat(60, 40, '#6a665e', 0, -0.86, 12); g.add(q); }
     // puddles that hold the gold of the lamp
@@ -553,13 +558,16 @@ export async function build(ctx) {
     const TREN = grp(g, 0, 0, 0); TREN.add(bld((b) => { b.box(19, 2.3, 1.6, '#3a4652', -3.2, 1.35, 9.2, 0, 0, 0, 0.12).box(19.2, 0.3, 1.8, '#2c363f', -3.2, 2.6, 9.2, 0, 0, 0, 0.12).box(19, 0.12, 0.06, '#8a7a4c', -3.2, 0.75, 8.38).box(19, 0.5, 1.3, '#23292f', -3.2, 0.0, 9.2); for (let i = 0; i < 9; i++) b.cyl(0.42, 0.42, 0.2, '#2a3036', -11.6 + i * 2.1, -0.28, 8.5, PI / 2, 0, 0, 20).cyl(0.14, 0.14, 0.24, '#6a727a', -11.6 + i * 2.1, -0.28, 8.5, PI / 2, 0, 0, 12); b.cyl(0.95, 0.95, 4.6, '#2c343c', 9.6, 1.5, 9.2, 0, 0, PI / 2, 26).cyl(0.99, 0.99, 0.16, '#8a7a4c', 8.4, 1.5, 9.2, 0, 0, PI / 2, 26).cyl(0.99, 0.99, 0.16, '#8a7a4c', 10.6, 1.5, 9.2, 0, 0, PI / 2, 26).lathe([[0.2, 0], [0.16, 0.5], [0.3, 0.8], [0.28, 0.84]], '#23292f', 11.2, 2.4, 9.2, 16).ball(0.34, '#8a7a4c', 9.4, 2.5, 9.2, 1, 0.9, 1).box(1.9, 2.6, 1.9, '#2c343c', 7.0, 1.6, 9.2, 0, 0, 0, 0.1); for (const x of [8.6, 10.2]) b.cyl(0.72, 0.72, 0.18, '#2a3036', x, 0.0, 8.4, PI / 2, 0, 0, 24).cyl(0.6, 0.6, 0.2, '#4a525a', x, 0.0, 8.39, PI / 2, 0, 0, 24).cyl(0.18, 0.18, 0.24, '#8a7a4c', x, 0.0, 8.38, PI / 2, 0, 0, 14); b.box(2.2, 0.1, 0.08, '#8b95a0', 9.4, 0.1, 8.24, 0, 0, 0.06); }, 0.012, { cast: false })); { const vm = emis('#e8c47c', 0.95, { fog: true }), q = new Bld(); void q; for (let i = 0; i < 11; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.72), vm); m.position.set(-11.8 + i * 1.7, 1.75, 8.385); m.rotation.y = PI; TREN.add(m); } }
     // ---------------- the steam: low rolls along the edge, plumes from the train, and the veil that covers the frame
     const NUB = Array.from({ length: 34 }, (_, i) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.steam || TEX.dust, color: i % 3 ? '#eef0ee' : '#fdf2dc', transparent: true, depthWrite: false, opacity: 0.4 })); g.add(m); m.userData.noFocus = true; return m; });
-    const VELO = (() => { const u = { k: { value: 0 }, t: { value: 0 } }, m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'uniform float k,t; varying vec2 vU; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } float b(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*n(p); p=p*2.03+3.1; a*=.5; } return s; } void main(){ vec2 q=vec2(vU.x*1.6,vU.y*2.8); float c=b(q*1.5+vec2(-t*1.1,-t*.5)), d=b(q*3.1+vec2(-t*1.5,-t*.8)); float e=1.7*k-.35+ (c-.5)*1.1 - (vU.y-.2)*.35*(1.-k) + (vU.x-.5)*.5*(1.-k); float a=smoothstep(.0,.42,e); a=max(a, smoothstep(.86,1.,k)); vec3 o=mix(vec3(.74,.79,.84),vec3(1.,.965,.88),smoothstep(.25,.7,d)); o=floor(o*14.+.5)/14.; gl_FragColor=vec4(o*.98,a); }' })); m.frustumCulled = false; m.renderOrder = 60; m.visible = false; g.add(m); return { m, u }; })();
+    const VELO = (() => { const u = { k: { value: 0 }, t: { value: 0 }, w: { value: 0 } }, m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'uniform float k,t,w; varying vec2 vU; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } float b(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*n(p); p=p*2.03+3.1; a*=.5; } return s; } void main(){ vec2 q=vec2(vU.x*1.6,vU.y*2.8); float c=b(q*1.5+vec2(-t*1.1,-t*.5)), d=b(q*3.1+vec2(-t*1.5,-t*.8)); float e=1.7*k-.35+ (c-.5)*1.1 - (vU.y-.2)*.35*(1.-k) + (vU.x-.5)*.5*(1.-k); float a=smoothstep(.0,.42,e); a=max(a, smoothstep(.86,1.,k)); vec3 o=mix(vec3(.74,.79,.84),vec3(1.,.965,.88),smoothstep(.25,.7,d)); o=floor(o*14.+.5)/14.; o=mix(o,vec3(dot(o,vec3(.3333)))*vec3(1.02,.99,.9),w); gl_FragColor=vec4(o*.98,a); }' })); m.frustumCulled = false; m.renderOrder = 60; m.visible = false; g.add(m); return { m, u }; })();
     // the hat that makes the shadow: nobody sees it, only its shadow
-    const SOM = grp(g); { const nada = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), b = new Bld(); b.lathe([[0.36, 0], [0.42, 0.6], [0.38, 1.2], [0.5, 1.55], [0.36, 1.8], [0.13, 1.9]], '#000', 0, 0, 0, 18).ball(0.25, '#000', 0, 2.02, 0, 0.9, 1.1, 0.9).cyl(0.52, 0.52, 0.05, '#000', 0, 2.2, 0, 0, 0, 0, 24).cyl(0.22, 0.26, 0.24, '#000', 0, 2.32, 0, 0, 0, 0, 18); const m = new THREE.Mesh(b.merged(), nada); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.userData.noFocus = true; SOM.add(m); const Z = V(), P0 = V(); m.onBeforeShadow = (r, ob, cam, sc) => { Z.setFromMatrixColumn(sc.matrixWorld, 2); const el = Math.asin(clamp01(Z.y)), hd = Math.atan2(Z.x, Z.z); P0.set(SOM.userData.x, 0, SOM.userData.z).add(V(sin(hd), 0, cos(hd)).multiplyScalar(SOM.userData.D * 0.488 / Math.tan(max(0.2, el)))); ob.matrixWorld.makeRotationY(hd).setPosition(P0.x + O.anden.x, P0.y, P0.z + O.anden.z); ob.modelViewMatrix.multiplyMatrices(sc.matrixWorldInverse, ob.matrixWorld); }; }
+    const SOM = grp(g); { const nada = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), b = new Bld(); const L = 0.82; for (const q of [-1, 1]) b.box(0.27, L + 0.3, 0.2, '#000', q * 0.19, L / 2 + 0.1, 0, 0, 0, q * 0.03).box(0.3, 0.12, 0.4, '#000', q * 0.21, 0.06, 0.05);
+      b.lathe([[0.4, 0], [0.4, 0.5], [0.35, 1.0], [0.43, 1.42], [0.4, 1.56], [0.2, 1.7], [0.12, 1.76]], '#000', 0, L, 0, 18).ball(0.225, '#000', 0, L + 1.94, 0, 0.92, 1.12, 0.9).cyl(0.375, 0.375, 0.045, '#000', 0, L + 2.08, 0, 0, 0, 0.06, 24).cyl(0.175, 0.225, 0.25, '#000', 0, L + 2.22, 0, 0, 0, 0.06, 18).ball(0.1, '#000', -0.085, L + 2.33, 0, 1, 0.55, 1).ball(0.1, '#000', 0.085, L + 2.33, 0, 1, 0.55, 1); const m = new THREE.Mesh(b.merged(), nada); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.userData.noFocus = true; SOM.add(m); const Z = V(), U = SOM.userData; Object.assign(U, { x: 0, z: 2, s: 1 }); m.onBeforeShadow = (r, ob, cam, sc) => { Z.setFromMatrixColumn(sc.matrixWorld, 2); ob.matrixWorld.makeRotationY(Math.atan2(Z.x, Z.z)).scale(V(U.s, U.s, U.s)).setPosition(U.x + O.anden.x, 0, U.z + O.anden.z); ob.modelViewMatrix.multiplyMatrices(sc.matrixWorldInverse, ob.matrixWorld); }; }
     ESTADO.anden = (t, d) => { const o = (d && d.anden) || {}, v = o.vapor ?? 0, ge = o.gente ?? 1; COLS.visible = o.columnas !== false; TREN.visible = o.tren !== false; RESP.visible = o.respaldo !== false; const ba = o.bajo ?? 0.75; fm.color.set('#ffdf9c').multiplyScalar(1.5 * (1 + 0.03 * sin(t * 11) + 0.02 * sin(t * 27))); FH.forEach((h, i) => { h.material.opacity = (i ? 0.7 : 0.5) * (1 + 0.05 * sin(t * 9 + i)); }); CHAR.forEach((m, i) => { m.material.emissiveIntensity = 0.1 + 0.05 * sin(t * 1.7 + i * 2); }); MAN[0].rotation.z = -(TAU * (6.35 / 12)); MAN[1].rotation.z = -(TAU * 0.35 + t * 0.02);
       VIA.forEach((q) => { const u = q.userData; q.visible = ge > 0; if (u.v) { const x = u.x + ((u.v * (t - 34) * 1.6) % 12); q.position.set(x, 0.035 * abs(sin(t * 5.2 + u.i)), u.z); q.rotation.set(0, u.v > 0 ? PI / 2 : -PI / 2, 0.035 * sin(t * 5.2 + u.i)); } else { q.position.set(u.x, 0, u.z); q.rotation.set(0, u.ry + 0.12 * sin(t * 0.6 + u.i * 2), 0.015 * sin(t * 1.1 + u.i)); } }); LECT.visible = ge > 0; LECT.userData.h.forEach((h, i) => { h.rotation.y = (i ? -1 : 1) * (0.24 + 0.07 * sin(t * 1.9 + i * 0.6)); h.rotation.x = 0.03 * sin(t * 2.6 + i); });
       NUB.forEach((m, i) => { const bajo = i < 20, sp = 0.09 + 0.06 * hash(i, 2), u = ((t * sp + hash(i, 1)) % 1 + 1) % 1, f = sin(PI * u); if (bajo) { m.position.set(lerp(9, -9, u) + 1.5 * hash(i, 3), 0.1 + 0.35 * hash(i, 4) + 0.25 * u, 4.3 + 2.8 * hash(i, 5)); m.scale.set(2.6 + 1.6 * hash(i, 6), 1.3 + 0.7 * hash(i, 7), 1); m.material.opacity = 0.46 * f * ba; } else { const a = i - 20; m.position.set(-7 + (a % 7) * 2.6 + 0.8 * u, -0.2 + 3.6 * u, 7.4 + 0.5 * (a % 2)); const s = 1.4 + 2.6 * u; m.scale.set(s, s, 1); m.material.opacity = 0.62 * f; } m.material.rotation = i * 1.3 + t * 0.08; });
-      VELO.m.visible = v > 0.01; VELO.u.k.value = v; VELO.u.t.value = t; const so = o.sombra ?? 0; SOM.visible = so > 0; { const q = sstep(0, 0.12, so); ctx.lights.sun.shadow.intensity = lerp(0.62, 1, q); LUZ.k({ hemi: 1 - 0.34 * q, fill: 1 - 0.3 * q, sun: 1 + 0.22 * q }); } const se = o.sombraEn || [0, 0]; Object.assign(SOM.userData, { x: se[0], z: se[1], D: lerp(5.6, 1.5, so) }); };
+      VELO.m.visible = v > 0.01; VELO.u.k.value = v; VELO.u.t.value = t; VELO.u.w.value = o.calido ?? 0; const so = o.sombra ?? 0; SOM.visible = so > 0; { const q = sstep(0, 0.12, so); ctx.lights.sun.shadow.intensity = lerp(0.62, 1, q); LUZ.k({ hemi: 1 - 0.34 * q, fill: 1 - 0.3 * q, sun: 1 + 0.22 * q }); } const se = o.sombraEn || [0, 0]; Object.assign(SOM.userData, { x: se[0] + lerp(2.5, 0.3, sstep(0, 0.62, so)), z: se[1] + lerp(5.2, 4.2, so), s: lerp(0.35, 1.38, so) });
+      // the sun of the platform: with the shadow, low and from the front, so that the hat falls on the wall right above him
+      const [az, el] = o.sol || (o.sombra != null ? [-2, 14] : [38, 26]); ctx.lights.sun.userData.dir.set(...RIG.dir(az, el)).normalize(); };;
     return { VX, SOM }; })();
   // ================================================================================================ THE FAMILY PHOTO and THE STRIP: pictures of our own cast (engine/stories/karate_fotos.js, remade with scratchpad/short36/fotos.sh). While they are missing, a sepia drawing with the same framing
   let FT = {}; try { FT = await import('./karate_fotos.js'); } catch (e) { /* not made yet */ }
@@ -970,22 +978,28 @@ export async function build(ctx) {
   // a place without its state yet (its agent is on it): a bare floor
   const SUELO0 = { playa: '#f0dcb4', gimnasio: '#c98a5c', club: '#4a2c50', anden: '#8b9098', campo: '#d8c49a', plato: '#4a3a2c', montaje: '#7a4a38', gala: '#7a2230', firma: '#7a4632' };
   for (const k of Object.keys(O)) if (!ESTADO[k] && !G[k].children.length) G[k].add(flat(40, 40, SUELO0[k], 0, -0.001, 0));
-  // SKIN: only the skin materials of the cast (face, ears, neck, arms, hands) take a multiplier per state. TONO.<set> = [r, g, b]; a shot may carry its own: def.tono (array, or a function of c)
+  // SKIN: only the skin materials of the cast (face, ears, neck, arms, hands) take a multiplier per state. TONO.<set> = [r, g, b]; a shot may carry its own: def.tono (array, or a function of c), and def.tonoOsc for the dark skins (array)
   const TONO = { _: [1.08, 1.12, 1.16], playa: [1.05, 1.08, 1.1], gimnasio: [1.08, 1.14, 1.22], club: [1.1, 1.17, 1.28], anden: [1.14, 1.12, 1.1], campo: [1.1, 1.1, 1.1], campo88: [1.05, 1.08, 1.1], plato: [1.1, 1.16, 1.26], montaje: [1.08, 1.14, 1.24], gala: [1.08, 1.15, 1.26] };
   // the dark skins need their own: under amber light a brown goes to pure red. TONO_OSC.<set>, over the other
-  const TONO_OSC = { _: [1.12, 1.3, 1.42], playa: [1.15, 1.25, 1.3], club: [1.35, 2.3, 3.0], plato: [1.12, 1.6, 2.0], gala: [1.12, 1.6, 2.0], gimnasio: [1.14, 1.35, 1.5] };
+  const TONO_OSC = { _: [1.12, 1.3, 1.42], playa: [1.15, 1.25, 1.3], club: [1.32, 2.7, 3.1], plato: [1.12, 1.6, 2.0], gala: [1.12, 1.6, 2.0], gimnasio: [1.14, 1.35, 1.5] };
   const oscura = (ch) => { const h = ch && ch.p && ch.p.skin; if (typeof h !== 'string') return false; const q = new THREE.Color(h).getHex(THREE.SRGBColorSpace); return ((q >> 16) * 0.3 + ((q >> 8) & 255) * 0.59 + (q & 255) * 0.11) < 120; };
   let TONOW = TONO._, TONOO = TONO_OSC._;
-  const pielO = new Set(), pielM = (() => { const m = new Set(); for (const ch of CAST) ch.root.traverse((o) => { if (o.isMesh) for (const q of [o.material].flat()) if (q.userData && q.userData.u3 && q.vertexColors) { m.add(q); if (oscura(ch)) pielO.add(q); } }); return [...m]; })();
+  const esPelo = (o) => /^(head|barba)/.test(o.name); // hair and beards keep their own colour
+  // the veterans' table takes the magenta of the carpet: their skins give it back (only in the club)
+  let TONOK = null; const MESA = new Map([[C.veteranos && C.veteranos[0], [1, 1.24, 1.2]], [C.veteranos && C.veteranos[1], [1, 1.2, 1.16]], [C.veteranos && C.veteranos[3], [1, 1.16, 1.14]]]), tonoCh = (ch) => { const b = oscura(ch) ? TONOO : TONOW, e = TONOK === 'club' && MESA.get(ch); return e ? b.map((v, i) => v * e[i]) : b; };
+  const pielM = (() => { const m = new Map(); for (const ch of CAST) ch.root.traverse((o) => { if (o.isMesh && !esPelo(o)) for (const q of [o.material].flat()) if (q.userData && q.userData.u3 && q.vertexColors) m.set(q, ch); }); return [...m]; })();
   // the club without its lamps (silent) has a cold light: the skin goes back to warm
   const tonoClub = (d) => { const o = d && d.club, k = o && o.calor != null ? clamp01(o.calor) : 1, F = [1.16, 1.12, 0.93]; return TONO.club.map((v, i) => lerp(F[i], v, k)); };
+  // the gym at night (between the two years): blue light, skin still warm. NOCHE.k: ESTADO.gimnasio says how much night there is in this frame
+  const tonoGim = () => TONO.gimnasio.map((v, i) => lerp(v, [1.42, 1.12, 0.8][i], NOCHE.k));
   // hands are modelled the first time they are used: after posing, the skin that was not there yet takes the tone too (pzz: after)
-  const pielViva = () => { for (const ch of CAST) if (ch.root.visible) ch.root.traverseVisible((o) => { if (o.isMesh) for (const q of Array.isArray(o.material) ? o.material : [o.material]) if (q.userData.u3 && q.vertexColors) { const p = oscura(ch) ? TONOO : TONOW; q.color.setRGB(p[0], p[1], p[2]); } }); };
+  const pielViva = () => { for (const ch of CAST) if (ch.root.visible) ch.root.traverseVisible((o) => { if (o.isMesh && !esPelo(o)) for (const q of Array.isArray(o.material) ? o.material : [o.material]) if (q.userData.u3 && q.vertexColors) { const p = tonoCh(ch); q.color.setRGB(p[0], p[1], p[2]); } }); };
   // def.<place> may be a function of (t, c): gimnasio: (t) => ({ epoca: u01(t, 61.5, 63.6) })
   const defDe = (c, t) => { const d = shots[c.shot]; if (!d) return d; const r = { ...d }; for (const n of Object.keys(O)) if (typeof r[n] === 'function') r[n] = r[n](t, c); return r; };
-  RESET.push((t, c) => { const k = c && setDe(c); if (sets[k]) LUZ.cero(sets[k].env); if (ESTADO[k]) ESTADO[k](t, defDe(c, t), c); const dt = c && shots[c.shot] && shots[c.shot].tono, p = TONOW = (typeof dt === 'function' ? dt(c) : dt) || (k === 'club' ? tonoClub(defDe(c, t)) : TONO[k]) || TONO._; TONOO = TONO_OSC[k] || TONO_OSC._; for (const q of pielM) { const o = pielO.has(q) ? TONOO : p; q.color.setRGB(o[0], o[1], o[2]); } });
+  RESET.push((t, c) => { const k = TONOK = c && setDe(c); if (sets[k]) LUZ.cero(sets[k].env); if (ESTADO[k]) ESTADO[k](t, defDe(c, t), c); const dt = c && shots[c.shot] && shots[c.shot].tono;
+    TONOW = (typeof dt === 'function' ? dt(c) : dt) || (k === 'club' ? tonoClub(defDe(c, t)) : k === 'gimnasio' ? tonoGim() : TONO[k]) || TONO._; TONOO = (c && shots[c.shot] && shots[c.shot].tonoOsc) || TONO_OSC[k] || TONO_OSC._; for (const [q, ch] of pielM) { const o = tonoCh(ch); q.color.setRGB(o[0], o[1], o[2]); } });
   // the face resets its colour to white every time it is painted (face3d draw), which is after this: without the next line the face lost the tone and flickered against the hands
-  for (const ch of CAST) for (const l of Object.values(ch.looks || {})) { const f = l.headSec && l.headSec.f3; if (!f || f._tono) continue; f._tono = 1; const d = f.draw, osc = oscura(ch); f.draw = function (a) { d.call(this, a); const q = this.mat.color, o = osc ? TONOO : TONOW; q.setRGB(q.r * o[0], q.g * o[1], q.b * o[2]); }; }
+  for (const ch of CAST) for (const l of Object.values(ch.looks || {})) { const f = l.headSec && l.headSec.f3; if (!f || f._tono) continue; f._tono = 1; const d = f.draw; f.draw = function (a) { d.call(this, a); const q = this.mat.color, o = tonoCh(ch); q.setRGB(q.r * o[0], q.g * o[1], q.b * o[2]); }; }
 
   // ================================================================ cameras: CAMS.x(u 0..1) -> { pos, look, fov, roll }. As they are, or as the start of yours
   const CM = (s, a, l, fov = 40, roll = 0) => ({ pos: W3(s, ...a), look: W3(s, ...l), fov, roll });
@@ -1008,7 +1022,7 @@ export async function build(ctx) {
     PRO('face', 'playa', () => cara(C.tu, 'playa', 6, 0, { cara: 0.305, az: PI, y: 0.35, sy: 0.35 }), (c) => { T(c, 'playa', 6, 0.42, { y: 0.35, yaw: PI, expr: 'proud', pose: 'atSides' }); }, { hand: 'locked' });
     PRO('beach', 'playa', (c) => aim(W3('playa', 6.42, 1.2, 0.95), { d: 5.0, az: lerp(-1.05, 0, smooth(u01(c.t, 5.07, 5.95))), el: 0.02, fov: 40, sx: 0.5, sy: 0.4 }), (c) => { T(c, 'playa', 6, 0.95, { expr: 'curious', headYaw: 0.4 }); bicho(C.grulla, W3('playa', 7.05, 0, 0.85), -0.4, { pata: es(c.t, 6.02, 6.22), lado: 1 }); });
     const DOS2 = () => PLAYA.DOS();
-    PRO('double', 'playa', cortes((c) => { if (c.t >= 8.3) return EN_DOS(C.tu, C.doble, DOS2()); const k = smooth(u01(c.t, 7.46, 7.75)), a = cara(C.tu, 'playa', 11.2, 0, { cara: 0.25, sx: 0.4, sy: 0.38 }), b = cara(C.doble, 'playa', 13.0, 0, { cara: 0.28, sx: 0.52, sy: 0.38 }); return { pos: a.pos.lerp(b.pos, k), look: a.look.lerp(b.look, k), fov: 42, roll: 0 }; }, 8.3), (c) => { if (c.t < 8.3) { T(c, 'playa', 11.2, 0, { expr: 'surprised', mouth: 0.6, yaw: 0.5 }); guy(C.doble, c.t, 'playa', 13.0, 0, { at: 'cam', expr: 'neutral' }); } else { const o = DOS2(), [[xa, za], [xb, zb]] = EN_DOS.sitio(C.tu, C.doble, o); T(c, 'playa', xa, za, { y: o.ya, expr: 'smirk' }); guy(C.doble, c.t, 'playa', xb, zb, { at: 'cam', expr: 'smirk' }); } }, FIJO);
+    PRO('double', 'playa', cortes((c) => { if (c.t >= 8.3) return EN_DOS(C.tu, C.doble, DOS2()); const k = smooth(u01(c.t, 7.46, 7.75)), a = cara(C.tu, 'playa', 11.2, 0, { cara: 0.25, sx: 0.4, sy: 0.38 }), b = cara(C.doble, 'playa', 13.0, 0, { cara: 0.34, sx: 0.52, sy: 0.38, az: 0.38 }); return { pos: a.pos.lerp(b.pos, k), look: a.look.lerp(b.look, k), fov: 42, roll: 0 }; }, 8.3), (c) => { if (c.t < 8.3) { T(c, 'playa', 11.2, 0, { expr: 'surprised', mouth: 0.6, yaw: 0.5 }); guy(C.doble, c.t, 'playa', 13.0, 0, { at: 'cam', expr: 'neutral' }); } else { const o = DOS2(), [[xa, za], [xb, zb]] = EN_DOS.sitio(C.tu, C.doble, o); T(c, 'playa', xa, za, { y: o.ya, expr: 'smirk' }); guy(C.doble, c.t, 'playa', xb, zb, { at: 'cam', expr: 'smirk' }); } }, { ...FIJO, playa: (t) => (t < 8.3 ? { caja: 0 } : {}) });
     PRO('belt', 'playa', (c) => { const g = 0.05 * outq(u01(c.t, 10.9, 11.1), 3); return cara(C.tu, 'playa', 17.5, -2.3, { cara: 0.235 - 0.012 * g / 0.05, sx: 0.315, sy: 0.325, az: 0.3, el: -0.06, fov: 40 }); }, (c) => { const pa = c.t < 10.9 ? 0 : outq(u01(c.t, 10.9, 11.02), 2); if (C.tu.pide) C.tu.pide({ sujetaTabla: { tabla: false, partida: pa, w: 0.53, y: 0.37, z: 0.42 } }); T(c, 'playa', 17.5, -2.3, { yaw: 0.7, expr: c.t < 10.9 ? 'apuro' : 'sorpresa', at: null, pose: C.tu.pide ? 'sujetaTabla' : 'hold' }); guy(C.doble, c.t, 'playa', 18.4, -3.35, { yaw: -0.8, expr: 'neutral' }); TABLA.enManos(C.tu, { partida: pa, w: 0.53, y: 0.37, z: 0.42 }); }, { hand: 'operator' });
     PRO('gym', 'gimnasio', (c) => { const k = 0.8 * (1 - smooth(u01(c.t, 12.4, 13.25))); return CM('gimnasio', [-2.85 - k, 1.36, 5.5], [-3.71 - k, 0.62, -2.4], 52); }, (c) => { sent(c, C.tu, 'gimnasio', S.gimnasio.tu[0], 0, S.gimnasio.tu[2], { yaw: 0.75, expr: 'curious', at: 'cam' }); sent(c, C.chico, 'gimnasio', S.gimnasio.chico[0], 0, S.gimnasio.chico[2], { yaw: 1.4, expr: 'happy' }); guy(C.doble, c.t, 'gimnasio', S.gimnasio.doble[0], S.gimnasio.doble[2], { at: 'cam', expr: 'neutral' }); bicho(C.grulla, en('gimnasio', 'juez', 0.65), -0.4); });
     PRO('fall', 'gimnasio', (c) => { const k = smooth(u01(c.t, 15.4, 15.62)); return CM('gimnasio', [1.6, 0.72, 2.6], [lerp(-3.7, -2.0, k), lerp(1.03, 1.2, k), lerp(1.76, -0.75, k)], 37); }, (c) => { sent(c, C.tu, 'gimnasio', S.gimnasio.tu[0], 0, S.gimnasio.tu[2], { yaw: 1.4, expr: 'shock', mouth: 0.6, at: 'cam' }); sent(c, C.chico, 'gimnasio', S.gimnasio.chico[0], 0, S.gimnasio.chico[2], { yaw: 1.4, expr: 'shock' }); guy(C.doble, c.t, 'gimnasio', S.gimnasio.dobleCae[0], S.gimnasio.dobleCae[2], { yaw: PI, expr: 'neutral' }); guy(C.rubio, c.t, 'gimnasio', S.gimnasio.rubioCae[0], S.gimnasio.rubioCae[2], { yaw: 0, expr: 'scared' }); }, { hand: 'locked' });
@@ -1016,9 +1030,9 @@ export async function build(ctx) {
     PRO('joke', 'gimnasio', () => cara(C.tu, 'gimnasio', S.gimnasio.tu[0], S.gimnasio.tu[2], { cara: 0.27, az: 1.0, y: seatY(C.tu, 0.47), sy: 0.37 }), (c) => { sent(c, C.tu, 'gimnasio', S.gimnasio.tu[0], 0, S.gimnasio.tu[2], { yaw: 1.0, expr: 'smirk', at: 'cam' }); sent(c, C.chico, 'gimnasio', S.gimnasio.chico[0], 0, S.gimnasio.chico[2], { yaw: 0.6, at: C.tu }); }, { hand: 'locked' });
     // ---- B
     const ES = 0.45, vets = (c, o = {}) => C.veteranos.forEach((v, i) => { const [x, y, z] = S.club['vet' + i]; sent(c, v, 'club', x, y, z, { yaw: PI - x * 0.12, expr: 'neutral', ...o }); });
-    PRO('club', 'club', (c) => { const k = smooth(u01(c.t, 21.34, 22.5)); return cara(C.tu, 'club', 0, 0, { y: ES, cara: lerp(0.4, 0.12, k), sy: lerp(0.37, 0.3, k), el: lerp(0, -0.03, k), fov: 42 }); }, (c) => { T(c, 'club', 0, 0, { y: ES, expr: 'happy', pose: 'micro' }); });
+    PRO('club', 'club', (c) => { const k = smooth(u01(c.t, 21.34, 22.5)); return cara(C.tu, 'club', 0, 0, { y: ES, cara: lerp(0.4, 0.12, k), sy: lerp(0.37, 0.3, k), el: lerp(0, -0.03, k), fov: 42 }); }, (c) => { C.tu.baseLook = 'club'; T(c, 'club', 0, 0, { y: ES, expr: 'happy', pose: 'micro' }); });
     PRO('vets', 'club', (c) => CM('club', [lerp(-0.9, 0.35, smooth(u01(c.t, 23.02, 23.83))), 1.75, 0.9], [lerp(-0.7, 0.4, smooth(u01(c.t, 23.02, 23.83))), 1.3, 4.1], 46), (c) => { vets(c); });
-    PRO('harbor', 'club', (c) => GEMELA(C.veteranos[2], POSTAL.sitio(), { u: c.u, yaw: PI }), (c) => { vets(c); POSTAL.pon(POSTAL.sitio(), { yaw: PI, humo: es(c.t, 25.14, 25.9), sepia: es(c.t, 25.14, 25.9), aviones: u01(c.t, 25.4, 26.24) }); }, FIJO);
+    PRO('harbor', 'club', (c) => GEMELA(C.veteranos[2], POSTAL.sitio(), { u: c.u, yaw: PI }), (c) => { vets(c); POSTAL.pon(POSTAL.sitio(), { yaw: PI, humo: es(c.t, 25.14, 25.9), sepia: es(c.t, 25.14, 25.9), aviones: u01(c.t, 25.4, 26.24) }); }, { ...FIJO, tonoOsc: [1.35, 3.2, 3.6] });
     PRO('son', 'club', cortes((c) => (c.t < 27.11 ? CM('club', [0.05, 1.75, 6.6], [0, 1.6, 0], 40) : GEMELA(C.tu, FOTO.sitio(), { yaw: 0 })), 27.11), (c) => { C.tu.baseLook = 'club'; if (c.t < 27.11) { vets(c); T(c, 'club', 0, 0, { y: ES, expr: 'apuro' }); } else { if (C.tu.pide) C.tu.pide({ gemela: { s: 1.5, baja: smooth(u01(c.t, 27.79, 28.25)), micro: 'R' } }); T(c, 'club', 0, 0, { y: ES, expr: 'oficio', pose: 'gemela' }); } }, FIJO);
     PRO('sorry', 'club', (c) => CM('club', [-5.6, 1.72, 0.9 + 0.1 * c.u], [0, 1.42, 1.98], 52), (c) => { C.tu.baseLook = 'club'; T(c, 'club', 0, 0.85, { y: ES, yaw: -0.5, expr: 'sad' }); C.veteranos.forEach((v, i) => { const [x, y, z, ry] = S.club.corro[i]; sent(c, v, 'club', x, y, z, { yaw: ry, expr: c.t < 30.13 ? 'neutral' : 'happy', mouth: c.t < 30.13 ? 0 : 1 }); }); }, { club: { corro: true } });
     PRO('silent', 'club', (c) => { const a = cara(C.tu, 'club', 0, 0, { y: ES, cara: lerp(0.33, 0.36, u01(c.t, 30.71, 32.76)), sy: 0.37 }), u = es(c.t, 32.8, 33.49); return u > 0 && FOTO.suya ? FOTO.entra(a, FOTO.suya, u) : a; }, (c) => { C.tu.baseLook = 'club'; if (C.tu.pide) C.tu.pide({ pecho: { foto: 1, micro: 'R', baja: 1 }, gemela: { baja: 1, bajaMicro: 1, micro: 'R' } }); const b = es(c.t, 32.74, 32.98); T(c, 'club', 0, 0, { y: ES, expr: c.t < 31.12 ? 'oficio' : 'desnuda', pose: [[30, 'pecho'], [32.76, 'gemela']], ...(b > 0 ? { at: null, look: [0, -0.7 * b], headPitch: 0.16 * b } : {}) }); }, { hand: 'locked', club: (t) => ({ calor: 1 - u01(t, 30.75, 31.05), nucas: 1 }) });
@@ -1038,7 +1052,7 @@ export async function build(ctx) {
     PRO('sign', 'firma', () => CM('firma', [0, 1.3, 0.8], [0, 0.8, 0], 40), () => {});
     PRO('crowd', 'campo88', (c) => { const k = smooth(u01(c.t, 58.6, 59.4)); return CM('campo', [lerp(0.75, 0.1, k), lerp(2.9, 1.6, k), lerp(3.6, 3.7, k)], [lerp(0.4, 0, k), lerp(1.0, 1.35, k), lerp(-4, 0, k)], lerp(46, 40, k)); }, (c) => { T(c, 'campo', 0, 0, { expr: 'smile' }); [4, 5, 6, 7].forEach((i, j) => guy(C.gente[i], c.t, 'campo', [-1.0, 0.95, -1.7, 1.7][j], [-0.5, -0.4, -1.4, -1.3][j], { expr: 'smile' })); });
     PRO('karate', 'gimnasio', () => aim(en('gimnasio', 'juez', 1.2 + altoCara(C.grulla) - 0.55), { d: 3.4, az: -0.3, fov: 40, sx: 0.5, sy: 0.27 }), () => { bicho(C.grulla, en('gimnasio', 'juez', 0.65), -0.3); }, { hand: 'locked' });
-    PRO('kid', 'gimnasio', (c) => cara(C.chico, 'gimnasio', 0, -1.2, { cara: 0.145, az: lerp(-0.35, 0.35, c.u), sy: 0.26 }), (c) => { guy(C.chico, c.t, 'gimnasio', 0, -1.2, { yaw: 7 * c.u, expr: 'focused' }); }, { gimnasio: (t) => ({ epoca: u01(t, 61.55, 63.6), marcador: ['', ''] }) });
+    PRO('kid', 'gimnasio', (c) => cara(C.chico, 'gimnasio', 0, -1.2, { cara: 0.145, az: lerp(-0.35, 0.35, c.u), sy: 0.26 }), (c) => { guy(C.chico, c.t, 'gimnasio', 0, -1.2, { yaw: 7 * c.u, expr: 'focused' }); }, { gimnasio: (t) => ({ epoca: u01(t, 61.55, 63.6), marcador: ['', ''], marcadorEn: false }) });
     PRO('age', 'gimnasio', (c) => cara(C.chico, 'gimnasio', 0, -1.2, { cara: lerp(0.27, 0.25, es(c.t, 64.24, 65.4)), el: -0.16, az: -0.12, sx: 0.42, sy: 0.4 }), (c) => { guy(C.chico, c.t, 'gimnasio', 0, -1.2, { expr: 'happy', at: 'cam' }); MARCADOR.cae('der', '6', 64.6, 0); MARCADOR.cae('der', '3', 65.29, 1); }, { gimnasio: { epoca: 1, marcador: ['', ''], marcadorEn: [1.35, 3.05, -5.2, 0, 0.8] } });
     const DOS3 = { set: 'gimnasio', x: 0, z: -0.6, corte: 'rodilla' };
     PRO('old', (c) => (c.t < 67.83 ? 'gimnasio' : 'playa'), cortes((c) => (c.t < 67.83 ? EN_DOS(C.tu, C.chico, DOS3) : RIMA.golpe(c.t)), 67.83), (c) => { if (c.t < 67.83) { const [[xa, za], [xb, zb]] = EN_DOS.sitio(C.tu, C.chico, DOS3); T(c, 'gimnasio', xa, za, { yaw: 0.7, expr: 'smirk' }); guy(C.chico, c.t, 'gimnasio', xb, zb, { yaw: -0.7, expr: 'happy' }); MARCADOR.cae('izq', '51', 66.48); } else { RIMA.golpePose(c, {}); const P0 = W3('playa', ...RIMA.tabla); if (c.t < 68.5) TABLA.pon(P0, { estado: 'remendada' }); else { TABLA.pon(P0, { estado: 'partida', k: u01(c.t, 68.5, 69.1) }); if (c.t > 69.2) TABLA.pon(P0.clone().add(V(lerp(0.9, 0, outq(u01(c.t, 69.2, 69.46), 2)), 0, 0)), {}); } bicho(C.grulla, W3('playa', ...RIMA.grulla), -0.5); c.mark('end', 68.5); } }, { ...FIJO, gimnasio: { epoca: 1, marcador: ['', '63'], marcadorEn: [0, 2.95, -3.2, 0, 0.75] } });
@@ -1072,17 +1086,22 @@ export async function build(ctx) {
 
   // ---------------------------------------------------------------- RIMA: the frames that have to be the same twice (rimas.md)
   const RIMA = {
-    // 0.00 = 70.22: the loop. RIMA.golpe(t) is the camera of hook AND of old·2 (the arc there and back); RIMA.golpePose(c, { mano: 1 (up) .. 0 (on the plank), vib, expr }) puts him, the table and the crane
-    AZ: 0.07, tabla: [0.0, 0.875, 0.5], grulla: [0.78, 0, -0.2], // tabla: the centre of the plank on its blocks
-    golpe: (t) => { const u = t < 30 ? smooth(clamp01(t / 2.4)) : 1 - smooth(clamp01((t - 67.83) / (69.95 - 67.83))); return cara(C.tu, 'playa', 0, 0, { cara: 0.262, fov: 40, el: -0.12, az: lerp(-RIMA.AZ, RIMA.AZ, u), sx: 0.485, sy: 0.372 }); },
+    // 0.00 = 70.22: the loop. RIMA.golpe(t) is the camera of hook AND of old·2 (the arc there and back); RIMA.golpePose(c, { k: 0 (up) .. 1 (on the plank), vib, expr, dy: the plank jumps }) puts him, the table and the crane
+    AZ: 0.07, ALTO: 0.11, tabla: [0.0, 0.875, 0.5], grulla: [0.84, 0, -0.2], // ALTO: he stands on a little wooden step (he is short for that table): his hand on the plank leaves the mouth free
+    // tabla: the centre of the plank on its blocks
+    golpe: (t) => { const u = t < 30 ? smooth(clamp01(t / 2.4)) : 1 - smooth(clamp01((t - 67.83) / (69.95 - 67.83))); return cara(C.tu, 'playa', 0, 0, { cara: 0.262, fov: 40, el: -0.1, az: lerp(-RIMA.AZ, RIMA.AZ, u), sx: 0.485, sy: 0.355, y: RIMA.ALTO }); },
     // o: { k: 0 (the hand at the top) .. 1 (its edge on the plank), vib: seconds since the blow, tiembla: 0-1, expr, pide: {...}, guy: {...} }. The clock of his hair and of his breath is RIMA.fase(t)
-    golpePose(c, o = {}) { const t = c.t, k = o.k ?? 0, x = C.tu, s = s0De(x), T = RIMA.tabla; if (x.pide) { x.pide({ papel: 1, viento: 0.35, golpe: { k, tabla: false, bloques: false, tiembla: o.tiembla || 0, p: [T[0] / s - 0.03, (T[1] + TABLA.E / 2) / s, T[2] / s] }, ...(o.vib != null ? { vib: o.vib, F: o.F ?? 1 } : {}), ...(o.pide || {}) }); guy(x, RIMA.fase(t), 'playa', 0, 0, { expr: o.expr || 'maestro', pose: 'golpe', at: 'cam', life: { weight: false, gaze: false, sacc: false, blink: false }, ...(o.guy || {}) }); }
-      else { guy(x, RIMA.fase(t), 'playa', 0, 0, { expr: 'proud', at: 'cam', life: { weight: false, gaze: false } }); const A = W3('playa', -0.5, altoCara(x) + 0.3, 0.3), B = W3('playa', T[0], T[1] + 0.06, T[2]); reach(x, -1, A.lerp(B, k)); x.hand(-1, 'open'); if (o.vib != null) DIAPASON(x, NOW - o.vib); } return x; },
+    golpePose(c, o = {}) { const t = c.t, k = o.k ?? 0, x = C.tu, s = s0De(x), T = RIMA.tabla; if (x.pide) { x.pide({ papel: 1, viento: 0.35, golpe: { k, tabla: false, bloques: false, tiembla: o.tiembla || 0, p: [T[0] / s - 0.2, (T[1] + TABLA.E / 2 - RIMA.ALTO + (o.dy || 0)) / s, T[2] / s] }, ...(o.vib != null ? { vib: o.vib, F: o.F ?? 1 } : {}), ...(o.pide || {}) }); guy(x, RIMA.fase(t), 'playa', 0, 0, { y: RIMA.ALTO, expr: o.expr || 'maestro', pose: 'golpe', at: 'cam', headPitch: -0.12 * smooth(clamp01(k)), life: { weight: false, gaze: false, sacc: false, blink: false }, ...(o.guy || {}) }); PELDANO.pon(W3('playa', 0, 0, 0.04)); }
+      else { guy(x, RIMA.fase(t), 'playa', 0, 0, { expr: 'proud', at: 'cam', life: { weight: false, gaze: false } }); const A = W3('playa', -0.5, altoCara(x) + 0.3, 0.3), B = W3('playa', T[0], T[1] + 0.06, T[2]); reach(x, -1, A.lerp(B, k)); if (x.hand) x.hand(-1, 'open'); if (o.vib != null) DIAPASON(x, NOW - o.vib); } return x; },
     fase: (t) => (t > 60 ? t - 70.22 : t), // the clock of hair, waves and parasol: the same in 0.00 and in 70.22
+    // the crane of 0.00 = 70.22: her head beside his, under the title. RIMA.juez(t, { ...changes }) puts her; with no changes she is the one of the loop
+    juez: (t, o = {}, yaw = -0.9) => bicho(C.grulla, W3('playa', ...RIMA.grulla), yaw, { pose: 'reojo', expr: 'juicio', cuello: [0, -0.35, 0.05], quieta: 1, t: RIMA.fase(t), ...o }),
   };
 
   // ================================================================================================ THE SMALL PROPS. All: X.pon(P (world), { yaw, pitch, roll, s }) -> the group; whole every frame, gone in the next one if nobody asks. Up to N at once
   const util = (nom, make, n = 1, extra) => { const pool = Array.from({ length: n }, () => { const g = prop(new THREE.Group()); g.name = nom; g.userData.keyProp = true; make(g); return g; }); let k = 0; return { pool, pon(P, o = {}) { const g = pool[k++ % n]; g.visible = true; g.position.copy(P); g.rotation.set(o.pitch || 0, o.yaw || 0, o.roll || 0, 'YXZ'); g.scale.setScalar(o.s ?? 1); if (extra) extra(g, o); return g; } }; };
+  // PELDANO: the little step under his feet at the table (RIMA.ALTO high)
+  const PELDANO = util('PELDANO', (g) => g.add(bld((b) => { for (const z of [-0.155, 0, 0.155]) b.box(0.74, 0.03, 0.145, z ? '#cf9250' : '#dba05c', 0, 0.095, z, 0, 0, 0, 0.006); for (const x of [-0.29, 0.29]) b.box(0.06, 0.08, 0.44, '#b57a3e', x, 0.04, 0, 0, 0, 0, 0.006); }, 0.008)));
   // SANDALIA: his sandal, loose. Origin = the inside of the front strap (where the toe goes in): hang it from C.grulla.puntaDedo(lado). Sole towards -y, toe towards +z. balanceo comes with roll/pitch
   const SANDALIA = util('SANDALIA', (g) => { const s = new THREE.Shape(); s.moveTo(-0.055, -0.2); s.quadraticCurveTo(0, -0.235, 0.055, -0.2); s.quadraticCurveTo(0.058, -0.06, 0.075, 0.06); s.quadraticCurveTo(0.075, 0.15, 0, 0.155); s.quadraticCurveTo(-0.075, 0.15, -0.075, 0.06); s.quadraticCurveTo(-0.058, -0.06, -0.055, -0.2); g.add(bld((b) => { const capa = (d, col, y, k) => { const q = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 10 }); q.rotateX(PI / 2); q.scale(k, 1, k); q.scale(1, 1, 1); b.geo(q, col, 0, y, 0); }; capa(0.018, '#5a3420', -0.052, 1); capa(0.012, '#c98a52', -0.034, 0.96); b.geo(superE(0.1, 0.006, 0.15, 0.8, 14, 6), '#a86c3c', 0, -0.03, 0.03).geo(superE(0.08, 0.006, 0.1, 0.8, 14, 6), '#a86c3c', 0, -0.03, -0.13); const cinta = (z0, z1, alto, w) => { const P3 = []; for (let i = 0; i <= 12; i++) { const a = PI * i / 12; P3.push([0.074 * cos(a), -0.036 + alto * sin(a), lerp(z0, z1, i / 12)]); } for (let j = -2; j <= 2; j++) b.tubo(P3.map(([x, y, z]) => [x, y, z + j * w]), 0.0085, '#8a4f2a', 18, 6); }; cinta(0.055, 0.075, 0.064, 0.0095); cinta(-0.055, -0.035, 0.074, 0.0095); b.tubo(Array.from({ length: 13 }, (_, i) => { const a = PI * i / 12; return [0.055 * cos(a), -0.02 + 0.03 * sin(a), -0.17 - 0.05 * sin(a)]; }), 0.009, '#8a4f2a', 16, 6); b.geo(new THREE.TorusGeometry(0.014, 0.0035, 6, 14), '#e0b858', 0.062, 0.012, -0.045, 0, PI / 2 - 0.3); }, 0.0065)); }, 2);
   // COLA: the glue pot (0.19 high, origin at its base) with a brush inside; BROCHA: the brush alone, origin where the hand holds it, bristles towards +y, wet: 0-1 (a thread of glue)
@@ -1167,6 +1186,651 @@ export async function build(ctx) {
     pr('sign', 'firma', (c) => CAMS2.firma(c.t), () => {});
     pr('crowd', 'campo88', (c) => CAMS2.crowd(u01(c.t, 58.27, 60.4)), (c) => { guy(C.tu, c.t, 'campo', -0.12, -1.5, {}); }, { campo: { telon: (t) => u01(t, 58.2, 58.62), vuelo: 59.38 } }); }
   const DBG2 = { CAMPO, BANDERA, CAMS2, camF2, PLATO, MONTAJE, TIJERAS, GALA, TROFEO, FIRMA, ETIQUETA };
+  // ================================================================================================ BLOCK A · 1: hook 0.05 and hookb 2.40 (the beach, the table)
+  // things of the whole block A: caraP(c, px, py, f) = a point of his face (the 640 x 480 sheet: 320, 326 = the mouth) in the world
+  const caraP = (c, px, py, f = 0) => { c.root.updateMatrixWorld(true); const q = c.L.headSec.S.px(px, py, f / s0De(c)); return c.head.localToWorld(V(q[0], q[1], q[2]).multiplyScalar(c.L.hs ?? 1)); };
+  // one bounce up and back: 0 at t0, 1 at t0 + d/2, 0 at t0 + d
+  const brinco = (t, t0, d) => { const u = (t - t0) / d; return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u); };
+  // it goes past the mark and comes back (anticipation the other way round)
+  const pasa = (u, s = 1.6) => { u = clamp01(u) - 1; return u * u * ((s + 1) * u + s) + 1; };
+  {
+    const FIJO = { hand: 'locked', vary: false, carry: false, smooth: false };
+    const T0 = () => W3('playa', ...RIMA.tabla), CLAC = 0.9, salto = (t) => brinco(t, CLAC + 0.0, 0.26) + 0.28 * brinco(t, CLAC + 0.26, 0.14);
+    shots.hook = {
+      set: 'playa', cam: cam((c) => RIMA.golpe(c.t)), ...FIJO, playa: (t) => ({ salto: salto(t) }), focus: () => headW(C.tu),
+      act(c) {
+        const t = c.t; c.mark('aire1', 0.1); c.mark('clac', CLAC); c.mark('vibra', 0.97); c.mark('lagrima1', 1.85); c.mark('toc', 2.14); c.hit(CLAC, 0.75);
+        // he breathes in, grows, shakes with energy; from 0.6 he leans back, and the hand comes down
+        const aire = es(t, 0.05, 0.5), carga = es(t, 0.52, 0.74) * (1 - es(t, 0.76, 0.84)), k = Math.pow(u01(t, 0.76, CLAC), 2.4), s = salto(t);
+        const ag = es(t, 1.4, 1.62), dance = ag * (0.5 + 0.5 * sin((t - 1.5) * 17)), quieto = t > 2.05 && t < 2.3 ? 1 : 0;
+        RIMA.golpePose(c, { k, dy: 0.05 * s, tiembla: 0.35 * aire * (1 - k) + 0.9 * carga, ...(t > CLAC + 0.06 ? { vib: t - CLAC - 0.06, F: 1.1 } : {}), expr: [[0, 'maestro'], [1.42, 'aguanta', { dur: 0.24 }]], pide: { ceja: quieto ? 0.85 : dance },
+          guy: { y: RIMA.ALTO + 0.03 * carga, lean: -0.05 * aire * (1 - k) - 0.09 * carga, headPitch: -0.05 * aire * (1 - k) - 0.1 * carga - 0.12 * smooth(k) + 0.05 * brinco(t, CLAC, 0.2) - 0.1 * ag, headRoll: 0.05 * ag * sin((t - 1.4) * 5.5) * (1 - quieto) } });
+        TABLA.pon(T0().add(V(0, 0.05 * s, 0)), { vib: t > CLAC ? 0.55 * Math.exp(-(t - CLAC) / 0.12) : 0 }); c.key(TABLA);
+        // the blow: dust of sand out of the blocks and two sparks at the edge of the hand
+        puff(t, W3('playa', -0.2, 0.92, 0.6), CLAC, { n: 6, r: 0.16, s: 0.12, dur: 0.34, op: 0.7, col: '#fff2d4' });
+        boom(t, 'clac', 0.235, 0.452, 96, CLAC, 0.62, { rot: -0.14 });
+        // the tear: born at the corner of the shut eye, it hangs and goes down the cheek
+        if (t > 1.82) { const u = u01(t, 1.98, 2.6), g = popK(t, 1.82, 0.2); spr('drop', caraP(C.tu, 320 - 118 - 8 * u, 268 + 84 * u * u, 0.05), 0.066 * g, { order: 9, top: true, sx: 1.7, col: '#9bdcf7' }); }
+        // the crane: she bows to see better, jumps with the blow, and at last the peck: whole
+        const baja = es(t, 0.12, 0.5), va = es(t, 1.9, 2.05), pica = Math.pow(u01(t, 2.07, 2.14), 2) * (1 - 0.7 * es(t, 2.16, 2.26)), atras = es(t, CLAC + 0.02, CLAC + 0.12) * (1 - es(t, 1.4, 1.75));
+        RIMA.juez(t, { salto: 0.09 * brinco(t, CLAC + 0.02, 0.24), cuello: [0, -0.35 - 0.06 * baja + 0.22 * atras, 0.05 + 0.05 * baja - 0.1 * atras], expr: 'juicio', expr2: 'escandalo', ke: atras, copete: 0.25 + 0.9 * atras, ...(va > 0 ? { pose2: 'toc', k: va, punta: T0().add(V(0.17, TABLA.E / 2 + 0.012, 0.02)).toArray(), kp: pica } : {}), miraA: (t < 2.2 && t > 1.95 ? T0().add(V(0.17, 0, 0)) : headW(C.tu)).toArray() });
+      },
+    };
+
+    // the shout pushes the camera up and back; he jumps on one foot blowing his fingers; she covers her eyes and looks through
+    const SAL = [2.95, 3.22, 3.46];
+    shots.hookb = {
+      set: 'playa', ...FIJO, focus: () => headW(C.tu),
+      cam: cam((c) => { const k = pasa(u01(c.t, 2.4, 2.76), 1.1); return cara(C.tu, 'playa', 0, -0.02, { cara: lerp(0.44, 0.335, k), el: lerp(0.34, 0.47, k), az: lerp(0.0, -0.1, k), sx: lerp(0.55, 0.46, k), sy: lerp(0.29, 0.345, k), y: RIMA.ALTO, fov: 44, roll: 0.02 * k }); }),
+      act(c) {
+        const t = c.t; c.mark('ay', 2.4); c.mark('salto1', SAL[0]); c.mark('gaviotas', 3.42); c.shake = 0.03 * Math.exp(-(t - 2.4) / 0.16);
+        const pc = es(t, 2.84, 2.95), n = SAL.filter((x) => t >= x).length, base = [-0.1, -0.09, -0.05, 0.08], x0 = base[max(0, n - 1)] , x1 = base[n], u = n ? u01(t, SAL[n - 1], SAL[n - 1] + 0.24) : 0, y = lerp(RIMA.ALTO, 0.0, n ? 1 : 0) + (n ? 0.13 * 4 * u * (1 - u) + (n === 1 ? RIMA.ALTO * (1 - u) : 0) : 0);
+        C.tu.pide({ mano: 1, papel: 1, viento: 0.5, dolor: { sopla: 0.75 } });
+        guy(C.tu, t, 'playa', lerp(x0, x1, smooth(u)), -0.12 - 0.12 * pc, { y, pose: 'pataCoja', from: 'dolor', k: pc, expr: 'ay', at: null, look: [0, 0.8], headPitch: -0.42 + 0.05 * sin(t * 34) * (1 - pc) - 0.06 * es(t, 2.4, 2.55), headRoll: 0.07 * sin(t * 13) * pc - 0.04, yaw: 0.12 * sin(t * 6) * pc, life: { weight: false, blink: false, gaze: false } });
+        TABLA.pon(T0(), {}); PELDANO.pon(W3('playa', 0, 0, 0.04));
+        bicho(C.grulla, W3('playa', 0.72, 0, -0.8), -0.45, { pose: 'tapa', lado: 'I', cuello: [0, -0.42, 0.1], expr: 'verguenza', miraA: headW(C.tu).toArray(), cabeza: [0.1 + 0.05 * sin(t * 3), 0.05 * sin(t * 9), 0], copete: 0.2 + 0.2 * sin(t * 8) });
+        if (t < 3.3) boom(t, 'ay', 0.34, 0.1, 122, 2.42, 1.0, { rot: -0.05 });
+      },
+    };
+  }
+  // ================================================================================================ BLOCK A · 2: face! 3.59 (the fairground board) and beach 5.07 (behind it, the sea and the leg)
+  {
+    const FIJO = { hand: 'locked', vary: false, carry: false, smooth: false }, H = { x: 6, z: 0.42, y: 0.35 };
+    // the board wobbles when the head goes in, and dies out
+    const tabl = (t) => (t < 3.8 ? 0 : 0.075 * Math.exp(-(t - 3.8) / 0.22) * sin((t - 3.8) * 24)) + 0.018 * (t > 4.06 ? Math.exp(-(t - 4.06) / 0.12) * sin((t - 4.06) * 30) : 0);
+    const FACE = () => cara(C.tu, 'playa', H.x, 0, { cara: 0.305, az: PI, y: H.y, sy: 0.35 });
+    shots.face = {
+      set: 'playa', ...FIJO, cam: cam(() => FACE()), playa: (t) => ({ tablero: tabl(t) }), focus: () => headW(C.tu),
+      act(c) {
+        const t = c.t, P = 3.8; c.mark('plop', P); c.mark('careta', 4.06); c.mark('flash', 4.8); c.hit(P, 0.35);
+        // in under pressure: from below-behind, past the hole and back
+        const en = pasa(u01(t, 3.7, P + 0.03), 0.9), z = lerp(1.15, H.z, en) - 0.05 * brinco(t, P, 0.16), y = lerp(H.y - 0.45, H.y, es(t, 3.69, 3.77)), wob = tabl(t);
+        C.tu.pide({ mano: 1, orejas: 1, asoma: { z: lerp(-0.05, 0.3, es(t, 3.92, 4.1)) }, ceja: 0.9 * es(t, 4.42, 4.54) });
+        if (t > 3.68) guy(C.tu, t, 'playa', H.x - 0.02 * wob * 10, z, { y, yaw: PI, pose: 'asoma', at: 'cam', expr: [[3, 'ay'], [4.06, 'maestro', { dur: 0.2, ant: 0.5 }], [4.46, 'deadpan', { dur: 0.16 }]], headRoll: -0.9 * wob - 0.05 * es(t, 4.44, 4.56), headPitch: 0.06 * brinco(t, 3.98, 0.2) - 0.03, life: { weight: false, gaze: false, blink: false } });
+        // two feathers of dust round the hole and the word
+        chispa(t, W3('playa', H.x, 1.72, -0.12), P, { n: 10, r: 0.42, s: 0.12, dur: 0.4, star: false, col: '#fff2d4', top: false });
+        boom(t, 'plop', 0.22, 0.205, 104, P, 0.6, { rot: -0.16 });
+        const f = t - 4.8; if (f >= 0) c.flash = 0.62 * Math.exp(-f / 0.05); if (f > -0.02) LUZ.k({ sun: 1 + 0.35 * Math.exp(-max(0, f) / 0.09) });
+      },
+    };
+
+    // the orbit finds the back of the board and stops; she holds the leg out over his head, bored; he measures it, tries, and the sandal goes
+    const TU = [6.0, 0.98], GR = [7.1, 0.8], ALT = 0.92, CAMB = (k) => aim(W3('playa', 6.47, 1.2, 0.95), { d: 4.7, az: lerp(-1.05, 0, k), el: lerp(0.05, -0.02, k), fov: 40, sx: 0.5, sy: 0.39 });
+    shots.beach = {
+      set: 'playa', hand: 'operator', vary: false, carry: false, smooth: false, cam: cam((c) => CAMB(smooth(u01(c.t, 5.07, 5.95)))), focus: () => headW(C.tu),
+      act(c) {
+        const t = c.t, SA = 6.8; c.mark('pata', 6.06); c.mark('mide', 6.3); c.mark('sandalia', SA);
+        const pa = t > 5.96 ? pasa(u01(t, 5.98, 6.2), 1.0) : 0, im = es(t, 6.32, 6.52), fuera = t >= SA;
+        // his kick: back (6.5-6.64), forward (6.68-6.8) and he stays up there a moment, trembling, before the foot comes down
+        const q = -0.3 * es(t, 6.48, 6.62) + 1.35 * outq(u01(t, 6.66, SA + 0.02), 1.6) - 0.35 * es(t, SA + 0.06, 6.98);
+        const abajo = es(t, 6.9, 7.04);
+        bicho(C.grulla, W3('playa', GR[0], 0, GR[1]), -0.28, { pose: 'reojo', pose2: 'patada', k: pa, lado: 'D', alto: ALT, expr: 'juicio', pico: 0.45 * brinco(t, 6.27, 0.24), miraA: (t < 5.8 ? W3('playa', 9.5, 1.9, 4) : caraP(C.tu, 320, 200)).toArray(), cuello: [0, -0.1, 0], cabeza: [0.05 + 0.24 * abajo, -0.95 * abajo, 0.1 * abajo], copete: 0.2 + 0.7 * brinco(t, 6.0, 0.34) });
+        const pie = C.grulla.puntaDedo('D'), rod = W3('playa', GR[0], 1.1, GR[1]).lerp(pie, 0.45), mar = W3('playa', 8.4, 1.75, 3.4), S0 = W3('playa', 6.42, 0.62, 1.3), a = t - SA, SP = S0.clone().add(V(1.9 * a, 3.5 * a - 5.2 * a * a, 1.5 * a));
+        const ojos = t < SA ? mar.lerp(rod.add(V(0.3, 0, 1.3)), es(t, 6.02, 6.1)).lerp(pie.clone().add(V(0.35, 0.05, 0.9)), es(t, 6.3, 6.5)).lerp(W3('playa', 6.75, 0.85, 2.6), es(t, 6.56, 6.64)) : W3('playa', 6.75, 0.85, 2.6).lerp(SP, es(t, SA, SA + 0.08));
+        C.tu.pide({ mano: 2, papel: 1, viento: 0.45, ...(fuera ? { pies: { L: 0 } } : {}), imita: { k: q }, ceja: 0.7 * es(t, 6.3, 6.4) * (1 - es(t, 6.5, 6.6)) });
+        guy(C.tu, t, 'playa', TU[0], TU[1], { yaw: lerp(-0.5, 0.42, es(t, 5.3, 5.8)), pose: 'imita', from: 'atSides', k: im, expr: [[5, 'neutral'], [5.45, 'sincero', { dur: 0.2 }], [6.06, 'sorpresa', { dur: 0.12 }], [6.44, 'maestro', { dur: 0.14 }], [SA + 0.03, 'glup', { dur: 0.12 }]], at: ojos, headYaw: 0.2 * es(t, 5.4, 5.8) - 0.1 * es(t, 6.04, 6.2), headPitch: -0.3 * es(t, 6.04, 6.18) * (1 - es(t, 6.54, 6.66)) + 0.05 * es(t, 6.54, 6.66) * (1 - es(t, SA, SA + 0.12)) - 0.08 * es(t, SA + 0.05, SA + 0.2), headRoll: -0.1 * es(t, 6.3, 6.44) * (1 - es(t, 6.54, 6.66)), life: { weight: false, blink: false } });
+        c.key(C.grulla.root || C.tu.head);
+        // the sandal: from his foot, turning like a wheel, out to the right
+        if (fuera && a < 0.62) { const g = SANDALIA.pon(SP, { s: 1.08 }); g.quaternion.setFromEuler(new THREE.Euler(0, 0, -0.5 - a * 17)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(1.15, 0, 0))); }
+      },
+    };
+  }
+  // ================================================================================================ BLOCK A · 3: double 7.38 (along a leg to THE OTHER face) and double·2 8.30 (EN_DOS: the belly and the bald cap)
+  {
+    const TC = 8.3, DOS = () => PLAYA.DOS(), XT = 11.3, XD = 13.3, LARGA = 1.7;
+    // the leg that never ends (only here, 7.38-8.30): stretched along itself, the foot as it is; back to 1 at the start of every frame
+    const pierna = (e) => { const l = C.doble && C.doble.legs && C.doble.legs[0]; if (l) { l.pivot.scale.y = e; l.boot.scale.y = 1 / e; } }; RESET.push(() => pierna(1));
+    // the loose cap, half on: pulled up like a swimming cap over his black hair (g 0-1 how far up); off by itself in every other frame
+    const gorra = (g) => { const G = C.doble.calva, H = C.doble.head; if (!G) return; if (G.parent !== H) H.add(G); G.userData.pon(1 - g); G.position.set(0, 0.16, -0.02); G.rotation.set(-0.05, 0, 0.1 - 0.06 * g, 'XYZ'); G.scale.setScalar(1.06); G.visible = true; };
+    RESET.push(() => { const G = C.doble && C.doble.calva; if (G && G.parent === C.doble.head) { G.visible = false; G.userData.pon(1); } });
+    const A = () => cara(C.tu, 'playa', XT, 0, { cara: 0.25, sx: 0.3, sy: 0.37 }), CB = () => aim(cabD(), { d: 3.15, az: 0.42, el: 0.0, fov: 42, sx: 0.52, sy: 0.37 });
+    const cabD = () => W3('playa', XD + 0.95, 1.93, 0.05);
+    shots.double = {
+      set: 'playa', hand: 'locked', vary: false, carry: false, smooth: false, playa: (t) => (t < TC ? { caja: 0 } : {}), focus: () => headW(NOW < 7.6 ? C.tu : C.doble),
+      cam: cortes((c) => { if (c.t >= TC) return EN_DOS(C.tu, C.doble, DOS()); const k = smooth(u01(c.t, 7.45, 7.76)), a = A(), b = CB(); return { pos: a.pos.lerp(b.pos, k), look: a.look.lerp(b.look, k), fov: 42, roll: 0 }; }, TC),
+      act(c) {
+        const t = c.t, EN = 7.42; c.mark('engancha', EN); c.mark('otro', 7.78); c.mark('corse', 8.46); c.mark('estira2', 8.78); c.mark('plac', 9.38); c.mark('igual', 9.75);
+        C.doble.baseLook = 'camisa';
+        if (t < TC) {
+          const pu = t > EN; C.doble.pide({ sandalias: { L: 1, R: 0 }, pata: { alto: 0.0, sandalia: pu ? 1 : 0, brazos: 'atras' } });
+          guy(C.doble, t, 'playa', XD, 0, { pose: 'pata', expr: 'impasible', at: 'cam', headYaw: 0.12, life: { weight: false, gaze: false, sacc: false, blink: false } });
+          pierna(LARGA);
+          if (!pu) { C.doble.root.updateMatrixWorld(true); const Q = C.doble.legs[0].boot.getWorldPosition(V()), u = u01(t, 7.36, EN), g = SANDALIA.pon(Q.add(V(-0.12 - 0.5 * (1 - u), 0.16 + 0.12 * (1 - u), 0.06)), {}); g.rotation.set(1.2, 0, 2.2 * (1 - u)); }
+          C.tu.pide({ mano: 2, papel: 1, viento: 0.4, pies: { L: 0 } });
+          guy(C.tu, t, 'playa', XT, 0, { yaw: 0.5, expr: [[7, 'glup'], [7.36, 'sorpresa', { dur: 0.1 }]], pose: 'atSides', at: C.doble.legs[0].boot.getWorldPosition(V()), headYaw: 0.15, lean: -0.05 * es(t, EN, EN + 0.1), life: { weight: false, blink: false } });
+          return;
+        }
+        const o = DOS(), [[xa, za], [xb, zb]] = EN_DOS.sitio(C.tu, C.doble, o), PL = 9.38;
+        // the belly: soft, and at 8.46 it fills with one pull · the cap: half on, his black hair under it; he pulls it up (8.78-9.3) and lets go: PLAC, and that is when he goes bald
+        const ba = 0.16 + 0.84 * (t > 8.4 ? pasa(u01(t, 8.44, 8.6), 2.2) : 0), g = t < PL ? 0.5 + 0.5 * es(t, 8.8, 9.26) + 0.02 * sin(t * 50) * es(t, 9.1, 9.25) : -0.1 * Math.exp(-(t - PL) / 0.1) * cos((t - PL) * 40), pl = t >= PL ? t - PL : -1;
+        C.doble.pide({ barriga: min(1.12, max(0, ba)), ...(t < PL ? {} : { calva: 1 - g }) });
+        guy(C.doble, t, 'playa', xb, zb, { yaw: -0.62 * (1 - es(t, 9.5, 9.7)), pose: 'igual', from: 'deja', k: es(t, 9.52, 9.74), expr: [[8, 'impasible'], [9.6, 'ceja', { dur: 0.16 }]], at: 'cam', headPitch: 0.07 * (pl >= 0 ? Math.exp(-pl / 0.09) : 0) - 0.06 * es(t, 8.9, 9.25) * (pl < 0 ? 1 : 0), headRoll: -0.05 * es(t, 8.9, 9.25) * (pl < 0 ? 1 : 0), blink: t < PL ? undefined : 0, life: { weight: false, gaze: false } });
+        const H = headW(C.doble), W = H.clone().add(t < PL ? V(-0.2, 0.36 + 0.16 * g, 0.14) : V(0, 0.30 + 0.38 * max(0, g), 0.02)); if (t < PL) gorra(g);
+        // him: pulls the straps towards his side; up on tiptoe with the cap; lets go; settles like the other
+        const suelta = es(t, PL, PL + 0.14), k1 = es(t, 8.62, 8.8), k2 = es(t, PL + 0.1, 9.74), ti = t < 8.46 ? 0.55 + 0.35 * es(t, 8.3, 8.44) : 1, puntas = 0.07 * es(t, 8.85, 9.2) * (1 - es(t, PL, PL + 0.08));
+        C.tu.pide({ mano: 2, papel: 1, ceja: es(t, 9.7, 9.78), corse: { k: ti, W: W3('playa', xb - 0.12, 1.22, 0.05) }, gorro: { W: W.clone().lerp(H.clone().add(V(-0.55, 0.55, 0.25)), suelta) } });
+        guy(C.tu, t, 'playa', xa + 0.17 * k1 * (1 - k2), za, { y: o.ya + puntas, yaw: lerp(0.95, 0, es(t, PL + 0.12, 9.68)), headYaw: (-0.3 - 0.3 * k1) * (1 - es(t, 9.4, 9.6)), ...(t < PL + 0.1 ? { pose: 'gorro', from: 'corse', k: k1 } : { pose: 'igual', from: 'gorro', k: k2 }), lean: t < 8.62 ? -0.1 * es(t, 8.4, 8.5) : (-0.1 + 0.1 * k1 - 0.17 * es(t, 8.72, 9.2)) * (1 - k2), expr: [[8, 'aguanta'], [8.62, 'glup', { dur: 0.14 }], [8.86, 'aguanta', { dur: 0.16 }], [PL + 0.02, 'sorpresa', { dur: 0.08 }], [9.6, 'guason', { dur: 0.16 }]], at: t < 9.55 ? C.doble : 'cam', life: { weight: false, gaze: false, blink: false } });
+        // one hand for the cap; the bandaged one leans on his shoulder (up there it hid his own face)
+        const ap = es(t, 8.66, 8.8) * (1 - es(t, 9.52, 9.7)); if (ap > 0) agarra(C.tu, -1, H.clone().add(V(-0.2, -0.56, 0.42)), { f: [0.5, 0.25, 0.8], n: [0.2, -0.9, -0.3], codo: [-1, -0.5, 0.9], shape: 'flat' }, ap);
+        if (pl >= 0) { c.hit(PL, 0.25); chispa(t, H.clone().add(V(0, 0.36, 0.2)), PL, { n: 10, r: 0.5, s: 0.13, dur: 0.4, star: false, col: '#fff2d4' }); }
+        boom(t, 'plac', 0.70, 0.205, 112, PL, 0.46, { rot: 0.1 });
+        c.key(C.doble.head);
+      },
+    };
+  }
+  // ================================================================================================ BLOCK A · 4: belt! 10.37 (the shore: the kick that does break the plank)
+  {
+    const CR = 10.9, YT = 1.05, X = 17.5, Z = -2.3, F = [Math.sin(YT), Math.cos(YT)], AT = { w: 0.53, y: 0.34, z: 0.55 }, D = [X + F[0] * (0.47 + 0.84), Z + F[1] * (0.47 + 0.84)];
+    shots.belt = {
+      set: 'playa', hand: 'operator', vary: false, carry: false, smooth: false, focus: () => headW(C.tu),
+      // the blow pushes the camera half a step back
+      cam: cam((c) => { const g = outq(u01(c.t, CR - 0.09, CR + 0.15), 3), v = es(c.t, 11.28, 11.62); return cara(C.tu, 'playa', X, Z, { cara: 0.18 - 0.026 * g + 0.022 * v, sx: 0.225 - 0.012 * g + 0.012 * v, sy: 0.372, az: 0.6 - 0.14 * v, el: 0.08, fov: 40 }); }),
+      act(c) {
+        const t = c.t; c.mark('carga', 10.58); c.mark('crac1', CR); c.mark('nudo', 11.66); c.mark('mira2', 12.02); c.hit(CR, 0.9); c.hit(11.66, 0.16);
+        const pa = t < CR ? 0 : 0.5 + 0.5 * outq(u01(t, CR, CR + 0.2), 2), a = t - CR, miedo = es(t, 10.5, 10.66), emp = a >= 0 ? Math.exp(-a / 0.16) : 0;
+        // him: arms stretched, one eye half shut; shuts them both when the knee goes up; the half planks shake in his hands; and at last one look
+        C.tu.pide({ mano: 2, papel: 1, viento: a >= 0 ? 0.4 + 1.6 * Math.exp(-a / 0.35) : 0.35, dir: a >= 0 && a < 0.7 ? [-1, -0.6] : [0.9, -0.5], sujetaTabla: { tabla: false, partida: pa, ...AT } });
+        const suC2 = V(0.25, 0.25, 1.5), mitad = C.tu.torso.localToWorld(V(0.62, 0.42, 0.7)), suCara = headW(C.doble).add(suC2);
+        guy(C.tu, t, 'playa', X - 0.05 * F[0] * emp, Z - 0.05 * F[1] * emp, { yaw: YT, pose: 'sujetaTabla', lean: -0.05 - 0.06 * miedo * (a < 0 ? 1 : 0) - 0.1 * emp + 0.012 * sin(t * 43) * miedo * (a < 0 ? 1 : 0), headYaw: -0.34 - 0.12 * miedo * (a < 0 ? 1 : 0) + 0.12 * es(t, 12.12, 12.26), headPitch: 0.04 - 0.08 * miedo * (a < 0 ? 1 : 0) + 0.14 * es(t, 11.98, 12.06) * (1 - es(t, 12.12, 12.24)) - 0.26 * es(t, 12.12, 12.26), headRoll: -0.07 * miedo * (a < 0 ? 1 : 0),
+          expr: [[10, 'aguanta'], [10.56, 'ay', { dur: 0.16 }], [CR + 0.01, 'sorpresa', { dur: 0.07 }], [11.98, 'deadpan', { dur: 0.12 }]], at: t < 11.96 ? 'cam' : mitad.lerp(suCara, es(t, 12.12, 12.22)), life: { weight: false, gaze: false, blink: false } });
+        for (const m of TABLA.enManos(C.tu, { partida: pa, ...AT, gira: a > 0 ? 0.05 * emp * sin(a * 60) : 0, vib: 0 })) c.key(m);
+        // the other: the knee, the blow (his foot stops on the wood), holds it, comes down, takes both ends and the knot cracks
+        const k = t < CR - 0.06 ? 0.31 * es(t, 10.56, 10.8) + 0.02 * es(t, 10.8, 10.84) : t < 11.27 ? lerp(0.33, 0.5, Math.pow(u01(t, CR - 0.06, CR), 1.5)) + 0.08 * u01(t, CR, 11.27) : lerp(0.66, 1, u01(t, 11.27, 11.56)), nd = es(t, 11.46, 11.58), kn = 0.34 * es(t, 11.46, 11.6) + 0.66 * pasa(u01(t, 11.61, 11.68), 1.4) * (t > 11.61 ? 1 : 0);
+        C.doble.baseLook = 'camisa'; C.doble.pide({ calva: 1, barriga: 1, cinturon: 1, patada: { k, alto: -0.1 }, nudo: { k: min(1.06, kn) } });
+        const pas = 0.2 * es(t, 11.3, 11.56); guy(C.doble, t, 'playa', D[0] + pas * F[0], D[1] + pas * F[1], { yaw: -(PI / 2 - YT), ...(t < 11.46 ? { pose: 'patada' } : { pose: 'nudo', from: 'patada', k: nd }), expr: [[10, 'concentrado'], [11.56, 'impasible', { dur: 0.16 }]], at: t < 11.5 ? C.tu : 'cam', headPitch: 0.05 * brinco(t, 11.66, 0.2), life: { weight: false, gaze: false, blink: false } });
+        // the wood: splinters, pale and few, towards the camera and down
+        const P = C.tu.torso.localToWorld(V(0, AT.y, AT.z));
+        burst(t, P, CR, ['paja'], { n: 13, v: 1.5, vy: 1.7, g: 7, s: 0.09, dur: 0.8, cols: ['#f3d9a4', '#e2b878', '#fff0cf'] }); puff(t, P, CR, { n: 6, r: 0.22, s: 0.2, dur: 0.34, op: 0.55, col: '#fff2d4' });
+        boom(t, 'crac', 0.46, 0.255, 128, CR, 0.55, { rot: -0.09 });
+        if (t > 11.6) chispa(t, piezaCinto(), 11.66, { n: 8, r: 0.3, s: 0.12, dur: 0.32, star: false });
+      },
+    };
+    const piezaCinto = () => C.doble.root.localToWorld(V(0, 0.66, 0.42));
+  }
+  // ================================================================================================ BLOCK A · 5: gym 12.40 (one pull and everything off) and fall 14.62 (he falls by himself)
+  {
+    const FIJO = { hand: 'locked', vary: false, carry: false, smooth: false }, S = SIT.gimnasio, H = 0.47;
+    const sent = (c, x, P, o = {}) => guy(x, c.t, 'gimnasio', P[0], P[2], { y: seatY(x, H), sit: 1, ...o });
+    // the lap of the one who has the belly on it (it stays there until joke!)
+    const regazoDe = (x) => x.root.localToWorld(V(0.0, 0.86, 0.44)), barrigaEn = (x, o = {}) => BARRIGA.pon(regazoDe(x).add(V(0, o.sube || 0, 0)), { blando: 1, yaw: x.root.rotation.y, pitch: -0.62, vib: o.vib || 0, s: 0.92 });
+    C.barrigaEn = barrigaEn; // joke! uses it too
+    const DO = [-2.42, -1.75], PL = 14.28, SU = 13.9;
+    shots.gym = {
+      set: 'gimnasio', hand: 'locked', vary: false, carry: false, smooth: false, focus: () => headW(NOW < 13.0 || NOW > 14.1 ? C.tu : C.doble), dof: 0.4,
+      gimnasio: { marcador: ['0', '0'], marcadorEn: [-3.45, 3.9, -4.6, 0.0, 0.62], animo: 0.75, flashes: 0.5, claro: [1.6, 7, -5.4] },
+      cam: cam((c) => { const k = 0.45 * (1 - smooth(u01(c.t, 12.4, 13.25))); return CM('gimnasio', [-2.85 - k, 1.36, 5.5], [-3.66 - k, 0.62, -2.4], 52); }),
+      act(c) {
+        const t = c.t; c.mark('agarra', 13.32); c.mark('velcro', 13.64); c.mark('plof', PL); c.hit(13.64, 0.12); c.hit(PL, 0.4);
+        // the double: already on the mat, black belt... and still the cap and the belly. He grabs, crouches, ONE pull
+        const k = t < 13.58 ? 0.46 * es(t, 13.28, 13.52) : t < 13.64 ? lerp(0.46, 0.5, u01(t, 13.58, 13.64)) : lerp(0.5, 1, outq(u01(t, 13.64, 13.86), 2)), ido = t >= SU, br = es(t, 13.24, 13.32);
+        C.doble.pide({ calva: 1, barriga: 1, arranca: { k, ...(ido ? { suelta: 1 } : {}) } });
+        guy(C.doble, t, 'gimnasio', DO[0], DO[1], { yaw: -0.08, pose: 'arranca', from: 'idle', k: br, expr: [[12, 'impasible'], [13.3, 'concentrado', { dur: 0.16 }], [13.68, 'impasible', { dur: 0.12 }], [14.36, 'uy', { dur: 0.14 }]], at: t < 14.3 ? 'cam' : C.tu, life: { gaze: false, blink: false } });
+        // tú: eating; the hand stops half way; and then both things arrive at once
+        const cae = t >= PL, v = t - PL, come = t < 13.5 ? 0.5 - 0.5 * cos((t - 12.4) * 5.2) : 0.42, gol = cae ? Math.exp(-v / 0.07) : 0;
+        C.tu.pide({ mano: 2, papel: 1, ...(cae ? { goma: 0.1 } : {}), grada: { come: cae ? 0.42 - 0.3 * es(t, PL, PL + 0.12) : come, ...(cae ? { cubo: false } : {}) } });
+        sent(c, C.tu, S.tu, { yaw: 0.75, pose: 'grada', expr: [[12, 'neutral'], [13.0, 'sorpresa', { dur: 0.2 }], [PL + 0.01, 'ay', { dur: 0.05 }], [PL + 0.12, 'deadpan', { dur: 0.1 }]], at: t < PL + 0.1 ? headW(C.doble).add(V(0.35 * es(t, 13.94, 14.05), 0.7 * es(t, 13.94, 14.05), 1.4)) : 'cam', headPitch: 0.16 * gol - 0.1 * es(t, 13.95, 14.1) * (cae ? 0 : 1), headRoll: cae ? 0.07 : 0, life: { gaze: false, weight: false, blink: false } });
+        sent(c, C.chico, S.chico, { yaw: 1.15, pose: 'grada', expr: [[12, 'embobado'], [13.66, 'oh', { dur: 0.1 }], [PL + 0.1, 'risa', { dur: 0.14 }]], at: t < PL + 0.06 ? C.doble : C.tu, headYaw: t < PL + 0.06 ? 0 : -0.5 * es(t, PL + 0.06, PL + 0.2) });
+        // the flight: from his two hands, over the rail, turning, to your head and to your lap
+        C.tu.root.updateMatrixWorld(true); const cab = headW(C.tu).add(V(0, 0.16, 0)), reg = regazoDe(C.tu);
+        if (ido && !cae) { const u = u01(t, SU, PL), A = handOf(C.doble, -1).clone(), B = handOf(C.doble, 1).clone(), arc = (P, Q, h) => P.lerp(Q, u).add(V(0, h * 4 * u * (1 - u), 0));
+          CALVA.pon(arc(A, cab, 0.75), { roll: -5.9 * (1 - u), pitch: 0.5 * (1 - u), yaw: 0.75, estira: 0.25 * sin(u * 14) }); BARRIGA.pon(arc(B, reg.clone().add(V(0, 0.05, 0)), 0.42), { yaw: 0.75, roll: 6.28 * (1 - u), pitch: -0.6 * u, s: 0.92 }); }
+        if (cae) { barrigaEn(C.tu, { vib: gol, sube: -0.03 * gol }); const f = v; if (f < 0.5) PALOMITAS.pon(reg.clone().add(V(0.42 + 0.5 * f, -0.1 + 0.6 * f - 5 * f * f, 0.12)), { roll: -1.2 - 5 * f, salta: [PL] }); }
+        if (t > 13.6 && t < 14.2) burst(t, W3('gimnasio', DO[0], 1.35, DO[1] + 0.35), 13.64, ['spark'], { n: 7, v: 1.4, vy: 1.6, s: 0.09, dur: 0.4, g: 5 });
+        boom(t, 'ras', 0.225, 0.283, 84, 13.64, 0.42, { rot: -0.1, texto: '¡RAAAS!' }); boom(t, 'plof', 0.235, 0.232, 112, PL, 0.6, { rot: 0.07 });
+        bicho(C.grulla, en('gimnasio', 'juez', 0.65), -0.4, { pose: 'jueza', expr: 'juicio' });
+        c.key(C.doble.head);
+      },
+    };
+
+    // at the level of the mat: the blond's stiff leg stops a metre away; the double looks at it, politely, and falls like a tree. Did I do that?
+    TAGS.fall = { shots: ['fall'], t0: 14.68, t1: 15.5, at: () => (C.chico.root.visible ? headW(C.chico).add(V(0, -0.62, 0.1)) : W3('gimnasio', -4, 1, 1)), html: 'DANIEL SAN', cls: 'w', rot: -2, x0: 0.24, x1: 0.7, minY: 0.5, maxY: 0.585 }; // on his chest, like a name tag: above, it read as the name of the one who falls
+    const DC = [-2.5, 1.16], RC = [-2.1, -0.82], CAE = 14.84, PUM = 15.24;
+    shots.fall = {
+      set: 'gimnasio', ...FIJO, focus: () => headW(NOW < 15.5 ? C.tu : C.rubio), dof: 0.3,
+      gimnasio: (t) => ({ marcador: ['0', '0'], marcadorEn: [-5.205, 3.42, -1.89, 0.96, 0.38], animo: t < 15.3 ? 0.75 : 0.25, flashes: 0.4, micro: true }),
+      cam: cam((c) => { const k = smooth(u01(c.t, 15.38, 15.62)); return CM('gimnasio', [1.6, 0.72, lerp(2.6, 2.3, k)], [lerp(-3.7, -2.1, k), lerp(1.06, 1.24, k), lerp(1.55, -0.5, k)], lerp(45, 38, k)); }),
+      act(c) {
+        const t = c.t; c.mark('cae1', CAE); c.mark('pum', PUM); c.mark('ojo', 15.62); c.mark('puntos', 16.29); c.hit(PUM, 0.8); c.hit(16.29 + 0.16, 0.12);
+        // the blond: the leg as high as it goes, shaking, eyes squeezed; he opens one; he points at himself; the leg comes down
+        const baja = es(t, 15.74, 15.96); C.rubio.pide({ pierna: { tiembla: 1, alto: 1.2 }, senala: { una: 1, baja: baja } });
+        guy(C.rubio, t, 'gimnasio', RC[0], RC[1], { yaw: 0.5 * es(t, 15.8, 16.0), ...(t < 15.72 ? { pose: 'pierna' } : { pose: 'senala', from: 'pierna', k: es(t, 15.72, 15.92) }), expr: [[14, 'aprieta'], [15.6, 'abre', { dur: 0.08 }], [15.9, 'yo', { dur: 0.14 }], [16.42, 'campeon', { dur: 0.18 }]], at: t < 15.9 ? W3('gimnasio', -1.9, 0.4, 1.6) : 'cam', headPitch: 0.04 - 0.09 * es(t, 16.4, 16.56), headRoll: 0.09 * es(t, 16.08, 16.24) - 0.2 * es(t, 16.4, 16.58), y: 0.07 * brinco(t, 16.44, 0.26), life: { gaze: false, blink: false } });
+        // the double: straight as a board, on his heels; the last thing that arrives is a cloud
+        const u = u01(t, CAE, PUM), kc = Math.pow(u, 2.3), reb = 0.05 * brinco(t, PUM, 0.14);
+        C.doble.pide({ arbol: { k: max(0, kc - reb), dir: -0.74, manos: 0 } });
+        guy(C.doble, t, 'gimnasio', DC[0], DC[1], { yaw: 2.5, pose: 'arbol', from: 'idle', k: es(t, 14.7, 14.8), expr: [[14, 'cortes'], [14.8, 'ko', { dur: 0.1 }]], at: t < 14.8 ? W3('gimnasio', -1.7, 1.2, 0.3) : null, headPitch: 0.1 * es(t, 14.62, 14.7) * (1 - es(t, 14.76, 14.84)), life: { gaze: false, blink: false, weight: false } });
+        puff(t, W3('gimnasio', -2.3, 0.1, 2.5), PUM, { n: 12, r: 1.1, s: 0.8, dur: 0.8, op: 0.75, up: 0.7, col: '#f6e2c0' }); puff(t, W3('gimnasio', -1.9, 0.1, 1.7), PUM, { n: 8, r: 0.8, s: 0.55, dur: 0.65, op: 0.6, up: 0.5, col: '#f6e2c0' });
+        // the first row: he had bet on him
+        const alc = es(t, 14.98, 15.16), v = t > PUM ? Math.exp(-(t - PUM) / 0.1) : 0;
+        C.tu.pide({ mano: 2, papel: 1, goma: 0.1, grada: { come: 0.12, cubo: false } });
+        sent(c, C.tu, S.tu, { yaw: 1.32, pose: 'alaCabeza', from: 'grada', k: alc, expr: [[14, 'guason'], [14.9, 'sorpresa', { dur: 0.12 }], [15.25, 'grito', { dur: 0.08 }]], at: W3('gimnasio', -1.4, lerp(1.7, 0.5, kc), lerp(1.2, 2.6, kc)), y: seatY(C.tu, H) + 0.06 * v, headRoll: 0.06, life: { gaze: false, blink: false } });
+        barrigaEn(C.tu, { vib: v });
+        sent(c, C.chico, S.chico, { yaw: 1.3, pose: 'grada', expr: [[14, 'embobado'], [14.96, 'oh', { dur: 0.12 }]], at: W3('gimnasio', -1.4, lerp(1.7, 0.5, kc), lerp(1.2, 2.4, kc)), y: seatY(C.chico, H) + 0.06 * v });
+        MARCADOR.cae('der', '3', 16.29, 1); c.key(MARCADOR);
+        boom(t, 'pum', 0.33, 0.215, 160, PUM, 0.3, { rot: -0.06 });
+        bicho(C.grulla, en('gimnasio', 'juez', 0.65), -0.4, { pose: 'jueza', expr: 'juicio' });
+      },
+    };
+  }
+  // ================================================================================================ BLOCK A · 6: blond~ 16.93 (from his chest to his back) and joke! 19.33 (and you?)
+  {
+    const S = SIT.gimnasio, H = 0.47, sent = (c, x, P, o = {}) => guy(x, c.t, 'gimnasio', P[0], P[2], { y: seatY(x, H), sit: 1, ...o });
+    const RU = [-1.3, -0.6], DB = [-2.12, -1.02], GI = 18.7;
+    shots.blond = {
+      set: 'gimnasio', hand: 'locked', vary: false, carry: false, smooth: false, focus: () => headW(C.rubio), dof: 0.4,
+      gimnasio: (t) => ({ marcador: ['0', '3'], marcadorEn: [-0.6, 3.3, -5.0, 0, 0.6], animo: t < 17.7 ? 1 : 0.5, flashes: t < 17.8 ? 1 : 0.35, juez: false, micro: false }),
+      cam: cam((c) => { const k = smooth(u01(c.t, 16.93, 17.88)), z = es(c.t, 18.2, 19.2); return aim(W3('gimnasio', RU[0] - 0.37 * k, lerp(2.02, 1.4, k), RU[1]), { d: lerp(3.15, 4.62, k) - 0.15 * z, az: lerp(-0.3, 3.0, k), el: 0.02, fov: 42, sx: 0.5, sy: 0.42 }); }),
+      act(c) {
+        const t = c.t; c.mark('manual', 17.84); c.mark('gira1', GI); c.mark('gracias', 19.05);
+        // the blond: number one; while the camera goes round, the hand comes down to the other behind his back: the crib sheet, upside down
+        const k = es(t, 17.28, 17.6), mira = es(t, 17.86, 18.02), gi = pasa(u01(t, GI, GI + 0.24), 1.2) * (t > GI ? 1 : 0), dob = es(t, 17.5, 17.9);
+        C.rubio.pide({ campeon: { alto: 1 }, libro: { gira: gi, abre: 1 } });
+        guy(C.rubio, t, 'gimnasio', RU[0], RU[1], { y: 0, yaw: lerp(0.05, -0.5, es(t, 17.35, 17.85)), ...(t < 17.7 ? { pose: 'libro', from: 'campeon', k } : { pose: 'libro' }), expr: [[16, 'campeon'], [17.8, 'chuleta', { dur: 0.16 }], [18.98, 'gracias', { dur: 0.16 }]], at: t < 17.8 ? 'cam' : null, look: t < 18.96 ? [-0.6, -0.7] : [-0.5, -0.35], headYaw: -1.25 * mira, headPitch: 0.16 * mira - 0.08 * es(t, 18.96, 19.12) + 0.06 * brinco(t, 19.02, 0.24), lean: 0.05 * dob + 0.05 * brinco(t, 17.1, 0.5), life: { gaze: false, blink: false } });
+        // the double: he sits up during the turn, very dignified; reads; he cannot help it: a finger, and right side up
+        const M = C.rubio.cosas && C.rubio.cosas.manual; C.rubio.root.updateMatrixWorld(true); const W = M ? M.getWorldPosition(V()).add(V(-0.2, 0.0 + 0.1 * Math.sin(gi * PI), -0.06)) : W3('gimnasio', -1.6, 1.1, -1.1), al = es(t, 18.44, 18.66) * (1 - es(t, 19.02, 19.2));
+        C.doble.pide({ arbol: { k: 1, dir: 0, manos: 1 }, suelo: { alarga: al, lado: 'L', W } });
+        guy(C.doble, t, 'gimnasio', DB[0], DB[1], { yaw: 1.95, ...(t < 17.52 ? { pose: 'suelo', from: 'arbol', k: es(t, 17.28, 17.5) } : { pose: 'suelo' }), expr: [[16, 'ko'], [17.6, 'impasible', { dur: 0.16 }], [18.1, 'ceja', { dur: 0.16 }], [18.6, 'ayuda', { dur: 0.16 }], [19.06, 'cortes', { dur: 0.14 }]], at: t < 18.0 ? W3('gimnasio', -1.6, 1.4, -4) : t < 19.0 ? W.clone().add(V(0, 0, -0.5)) : headW(C.rubio), life: { gaze: false, blink: false, weight: false } });
+        if (M) c.key(M);
+      },
+    };
+
+    const JK = { gol1: 20.59, gol2: 20.75, coge: 20.2, tira: 20.97, sale: 21.13, fin: 21.31 };
+    const CAMJ = (t) => { const k = smooth(u01(t, JK.tira, JK.fin)); return cara(C.tu, 'gimnasio', S.tu[0], S.tu[2], { cara: lerp(0.27, 0.4, k), az: 1.0, y: seatY(C.tu, H), sy: 0.37 }); };
+    shots.joke = {
+      set: 'gimnasio', hand: 'locked', vary: false, carry: false, smooth: false, focus: () => headW(C.tu),
+      gimnasio: (t) => ({ marcador: ['0', '3'], animo: 0.2, flashes: 0.2, juez: false, claro: [1.4, 3.4, -5.4], microEn: [-3.52, 2.86], micro: t < JK.coge ? true : 'pie' }),
+      cam: cam((c) => CAMJ(c.t)),
+      act(c) {
+        const t = c.t; c.mark('glup', 19.66); c.mark('micro', JK.coge); c.mark('badum', JK.gol1); c.mark('goma', JK.tira); c.mark('despega', JK.sale);
+        const g1 = Math.exp(-max(0, t - JK.gol1) / 0.06) * (t >= JK.gol1 ? 1 : 0), g2 = Math.exp(-max(0, t - JK.gol2) / 0.08) * (t >= JK.gol2 ? 1 : 0);
+        const tq = 1 - 0.8 * es(t, 20.44, 20.52) + 0.8 * es(t, 20.55, JK.gol1) - 0.8 * es(t, 20.62, 20.68) + 0.8 * es(t, 20.71, JK.gol2), ti = 0.2 * outq(u01(t, JK.tira, JK.sale), 1.5), fuera = t >= JK.sale, F0 = 1 - es(t, JK.coge, JK.coge + 0.15);
+        C.tu.pide({ mano: 2, papel: 1, ...(fuera ? {} : { goma: t < 20.9 ? 0.1 : 1 }), ceja: es(t, 20.04, 20.16), grada: { come: t < 19.62 ? 0.25 : 0.1, cubo: false }, micro: { izq: 'nada', fuera: [-0.44 * F0, 0.1 * F0 + 0.02, 0.55 * F0 + 0.05] }, tamborea: { k: tq, lado: 'R', p: [-0.1, 0.34, 0.6] }, tiraCalva: { k: ti } });
+        const P = t < JK.coge ? { pose: 'grada' } : t < 20.42 ? { pose: 'micro' } : t < 20.86 ? { pose: 'tamborea', from: 'micro', k: es(t, 20.42, 20.54) } : { pose: 'tiraCalva', from: 'tamborea', k: es(t, 20.86, 20.97) };
+        sent(c, C.tu, S.tu, { yaw: 1.0, ...P, expr: [[19, 'aguanta'], [19.6, 'glup', { dur: 0.1 }], [20.04, 'guason', { dur: 0.16 }], [20.56, 'chiste', { dur: 0.14 }], [21.0, 'guason', { dur: 0.16 }]], at: 'cam', headPitch: 0.1 * brinco(t, 19.62, 0.26) - 0.05 * es(t, 20.04, 20.2) + 0.05 * (g1 + g2), headRoll: 0.06 - 0.1 * es(t, 20.04, 20.24) + 0.04 * es(t, 20.86, 20.97), lean: 0.06 * (t >= 20.04 ? es(t, 20.06, 20.18) * (1 - es(t, 20.22, 20.36)) : 0), life: { gaze: false, weight: false, blink: false } });
+        if (t > 20.05 && t < JK.coge) { const m = es(t, 20.05, JK.coge - 0.01); agarra(C.tu, -1, handOf(C.tu, -1).clone().lerp(W3('gimnasio', -3.54, 1.02, 2.84), m), { f: [-0.4, 0.5, 0.8], n: [0.9, 0, 0.3], codo: [-1, -0.6, 0.1], shape: 'kt_mango' }); }
+        // the cap comes off with a pop and flies into the lens: the cut to club happens under it
+        if (fuera) { const u = u01(t, JK.sale, JK.fin - 0.01), q = Math.pow(u, 1.7), Cm = CAMJ(t), g = CALVA.en(C.tu, { roll: 0 }), A = headW(C.tu).add(V(0, 0.2, 0)), B = enPlano(Cm, 0.5, 0.46, 0.42); g.position.copy(A.lerp(B, q)); g.rotation.set(lerp(-0.1, -1.2, min(1, 1.4 * q)), lerp(1.0, 1.2, q), 0.5 * sin(PI * u), 'YXZ'); }
+        C.barrigaEn(C.tu, { vib: g1 + g2, sube: -0.02 * (g1 + g2) });
+        const ap = es(t, 21.02, 21.17); sent(c, C.chico, [S.chico[0] - 0.1 * ap, 0, S.chico[2] - 0.55 * ap], { lean: -0.12 * ap, yaw: 0.7, pose: 'grada', expr: [[19, 'lio'], [20.3, 'oh', { dur: 0.14 }], [20.66, 'risa', { dur: 0.14 }]], at: C.tu });
+        guy(C.rubio, t, 'gimnasio', -4.62, 2.72, { yaw: 1.25, y: 0.12, pose: 'idle', expr: [[19, 'yo'], [20.6, 'bien', { dur: 0.16 }]], at: C.tu });
+        bicho(C.grulla, W3('gimnasio', -4.15, 0.1, 1.15), 0.7, { pose: 'reojo', expr: 'juicio', expr2: 'yesto', ke: es(t, 20.1, 20.3), miraA: headW(C.tu).toArray() });
+        boom(t, 'badum', 0.42, 0.15, 112, JK.gol1, 0.5, { rot: -0.05 });
+      },
+    };
+  }
+  // ================================================================================================ BLOCK B (21,31-39,50: the club and the platform), shared by p21-p24
+  const BLB = (() => {
+    const K = 'club', A = 'anden', ES = 0.45, bot = (x, w) => Math.exp(-x * x / (w * w)), seno = (t, hz, f = 0) => sin(TAU * hz * t + f), FIJO = { hand: 'locked', vary: false, carry: false };
+    // a hand at a point of the frame of the torso (x to HIS left, y up, z forward; metres from the hips). f where the fingers point, n what the palm looks at
+    const mano = (c, s, p, o = {}, k = 1) => { if (k <= 0.001) return c; c.root.updateMatrixWorld(true); agarra(c, s, c.torso.localToWorld(V(...p)), { shape: 'open', f: [-s * 0.1, 0.95, 0.25], n: [-s * 0.2, 0.1, 1], ...o }, k); return c; };
+    // a chain of hand poses [[t, { p, f, n, codo, shape }], ...]
+    const manoK = (c, s, t, L, k = 1) => { let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++; const a = L[i][1], b = (L[i + 1] || L[i])[1], u = L[i + 1] ? smooth(clamp01((t - L[i][0]) / (L[i + 1][0] - L[i][0]))) : 0, q = {}; for (const n of ['p', 'f', 'n', 'codo']) if (a[n] && b[n]) q[n] = a[n].map((x, j) => lerp(x, b[n][j], u)); return mano(c, s, q.p, { ...q, shape: (u < 0.5 ? a : b).shape || 'open' }, k); };
+    // he fills up with air: chest forwards, shoulders up. After guy(), before the hands
+    const aire = (c, k) => { if (k <= 0.001) return c; const q = c.torso; q.scale.x *= 1 + 0.07 * k; q.scale.z *= 1 + 0.16 * k; c.head.scale.x /= 1 + 0.07 * k; c.head.scale.z /= 1 + 0.16 * k; for (const a of c.arms) a.sh.position.y += 0.035 * k; return c; };
+    // the comedian on his stage (look of the sixties)
+    const tu = (c, x, z, o = {}) => { C.tu.baseLook = 'club'; return guy(C.tu, c.t, K, x, z, { y: ES, at: 'cam', ...o }); };
+    // the four veterans in their chairs: f(i) -> options of each one ({ dx, dz: small moves from his chair, yaw: extra, ... })
+    // (the laugh of the module multiplies the scale of the chest every time it is called: here it starts from the one he was born with)
+    C.veteranos.forEach((v) => { v._es0 = [v.torso.scale.clone(), v.head.scale.clone()]; });
+    const vets = (c, f, corro) => C.veteranos.forEach((v, i) => { v.torso.scale.copy(v._es0[0]); v.head.scale.copy(v._es0[1]); const [x, y, z, ry] = corro ? SIT.club.corro[i] : SIT.club['vet' + i], { dx = 0, dz = 0, yaw = 0, dy = 0, hz, ...o } = f(i) || {}; if (o.no) return; guy(v, c.t, K, x + dx, z + dz, { y: y + dy + seatY(v, 0.47), sit: 1, expr: 'hielo', ...o, yaw: (ry ?? PI - x * 0.12) + yaw }); if (hz) for (const [n, k, q] of hz) v.hace(n, c.t, k, q); });
+    // a point of a face (sheet of 640 x 480: 320, 326 = the mouth) in the world; f metres in front of the skin
+    const piel = (c, px, py, f = 0) => { c.root.updateMatrixWorld(true); const q = c.L.headSec.S.px(px, py, f), k = c.L.hs ?? 1; return c.head.localToWorld(V(q[0], q[1], q[2]).multiplyScalar(q._w ?? 1)).addScaledVector(V(0, 0, 0), k); };
+    // one drop of sweat: born at (x, y) of the face at t0, it hangs, and runs down the temple
+    const gota = (c, t, t0, x, y, o = {}) => { const u = u01(t, t0 + (o.cuelga ?? 0.35), t0 + (o.dur ?? 1.3)), g = popK(t, t0, 0.18); if (t < t0) return; spr('drop', piel(c, x + (o.dx ?? 12) * u, y + (o.baja ?? 110) * u * u, 0.03), (o.s ?? 0.09) * g, { order: 9, top: true }); };
+    return { K, A, ES, bot, seno, FIJO, mano, manoK, aire, tu, vets, piel, gota };
+  })();
+  { // ------------------------------------------------------------------------------------------------ club 21,31-23,02 · the rubber goes and he is twenty years younger; the public, made of stone
+    const { K, ES, seno, FIJO, manoK, tu, vets } = BLB;
+    const CAMC = (t) => { const k = smooth(u01(t, 21.44, 22.265)); return cara(C.tu, K, 0, 0, { y: ES, cara: 0.4 * Math.pow(0.132 / 0.4, k) - 0.004 * u01(t, 22.3, 23.02), sy: lerp(0.37, 0.3, k), el: lerp(0, 0.28, smooth(k)), fov: 42 }); };
+    shots.club = { set: K, ...FIJO, cam: (c) => CAMC(c.t), club: (t) => ({ bateria: t > 21.33 ? Math.exp(-(t - 21.33) / 0.35) : 0 }),
+      act(c) { const t = c.t; c.mark('tss', 21.34); c.mark('palmada', 22.5);
+        const g = u01(t, 21.33, 21.44), oye = es(t, 22.52, 22.64), baja = es(t, 22.6, 22.95);
+        C.tu.pide({ micro: { fuera: [-0.07, -0.035, 0.1].map((q) => q * (1 - es(t, 21.5, 21.85))), izq: false } });
+        tu(c, 0, 0, { pose: 'micro', expr: [[0, 'guason'], [21.62, 'chiste'], [22.56, 'oficio']], at: t < 22.53 ? 'cam' : null, look: t < 22.53 ? undefined : [-0.62 * oye * (1 - es(t, 22.82, 22.94)), 0.1 * oye], mouth: t > 21.6 && t < 22.18 ? 'babble' : 0,
+          headRoll: 0.1 * wob(t - 21.36, 5, 0.12) + kf(t, [[21.5, 0], [21.75, 0.07], [22.0, -0.06], [22.24, 0.05], [22.5, 0.05], [22.6, -0.02]]), headPitch: kf(t, [[21.5, 0], [21.7, 0.05], [21.95, -0.03], [22.12, 0.08], [22.26, -0.1], [22.5, -0.08], [22.62, 0.02]]), headYaw: kf(t, [[21.6, 0], [21.8, -0.16], [22.05, 0.14], [22.24, 0], [22.52, 0], [22.64, -0.22], [22.82, -0.2], [22.94, 0]]), lean: kf(t, [[21.5, 0], [21.8, 0.05], [22.1, 0.08], [22.26, -0.09], [22.5, -0.08], [22.66, -0.03]]) });
+        // the free hand tells the joke... and opens for the applause that does not come
+        const des = { p: [0.34, 0.42, 0.42], f: [0.3, 0.85, 0.42], n: [-0.2, 0.2, 0.95], codo: [0.9, -0.8, -0.1], shape: 'open' }, a1 = { p: [0.2, 0.4, 0.44], f: [-0.2, 0.8, 0.55], n: [-0.4, 0.1, 0.9], codo: [0.85, -1, -0.1], shape: 'pinch' }, a2 = { p: [0.4, 0.36, 0.4], f: [0.5, 0.6, 0.6], n: [-0.1, 0.6, 0.8], codo: [0.8, -1, -0.1], shape: 'open' }, rec = { p: [0.12, 0.3, 0.36], f: [-0.55, 0.6, 0.5], n: [-0.4, 0.1, -0.9], codo: [0.9, -0.9, 0], shape: 'flat' }, ab = { p: [0.56, 0.5, 0.2], f: [0.8, 0.5, 0.35], n: [-0.1, 0.55, 0.83], codo: [0.6, -1, -0.2], shape: 'open' }, ab2 = { ...ab, p: [0.52, 0.36, 0.22] };
+        manoK(C.tu, 1, t, [[21.3, des], [21.56, des], [21.72, a1], [21.9, a2], [22.08, rec], [22.26, ab], [22.6, ab], [22.95, ab2]]);
+        // the rubber cap shoots out of the frame
+        if (t < 21.46) { const Cm = CAMC(t); CALVA.pon(enPlano(Cm, lerp(0.5, 1.5, g * g), lerp(0.46, -0.35, g * g), lerp(0.42, 0.7, g)), { yaw: 0.2 + 1.2 * g, pitch: -1.2 + 0.6 * g, roll: -1.4 * g, estira: 1 - g, s: 1.0 }); }
+        // four backs in the dark: nobody moves
+        vets(c, (i) => ({ dx: [-0.18, 0, 0.21, 0][i], expr: 'hielo', pose: i === 0 ? 'brazos' : 'idle', at: headW(C.tu), life: { gaze: false, beats: false }, headRoll: i === 1 ? 0.03 * seno(t, 0.3) : 0 })); } };
+  }
+  { // ------------------------------------------------------------------------------------------------ vets 23,02-24,62 · your eyes along the table: four stares that follow you... and a nut that dies in one hand
+    const { K, seno, FIJO, vets, mano } = BLB;
+    const CAMV = (t) => { const k = smooth(u01(t, 23.02, 23.86)), a = CM(K, [-3.3, 1.74, 0.3], [0.09, 1.12, 4.06], 59), b = CM(K, [0.3, 1.74, 0.25], [0.5, 1.17, 4.1], 41); const mid = 0.5 * sin(PI * k); return { pos: a.pos.lerp(b.pos, k).add(V(0, 0, -0.2 * mid)), look: a.look.lerp(b.look, k), fov: lerp(a.fov, b.fov, k), roll: 0 }; };
+    shots.vets = { set: K, club: { humo: 0.25 }, tonoOsc: [1.4, 2.0, 2.1], hand: 0.004, vary: false, carry: false, cam: (c) => CAMV(c.t),
+      act(c) { const t = c.t, Cm = CAMV(t), q = kf(t, [[24.14, 0], [24.2, 0.07], [24.34, 0.6], [24.5, 1]]), ap = es(t, 23.95, 24.16) * (1 - es(t, 24.24, 24.36)); c.mark('nuez', 24.2);
+        vets(c, (i) => ({ at: 'cam', yaw: [-0.12, -0.05, -0.2, -0.3][i] * 0 + (1 - smooth(u01(t, 23.02, 23.86))) * [0.42, 0.12, 0.3, 0.42][i], life: { beats: false, sacc: false, weight: false }, blink: 0,
+          ...[{ pose: 'nuez', headPitch: 0.1 * ap, headRoll: 0.05 * ap, lean: 0.05 * ap, hz: [['nuez', 1, { k: q }]] },
+            { pose: 'pajita', hz: [['pajita', 1, { k: kf(t, [[23.0, 0.62], [23.5, 0.62], [23.75, 0.45]]) }]] },
+            { pose: 'idle', headPitch: 0.03 },
+            { pose: 'idle', headYaw: -0.22 * es(t, 24.24, 24.34), headPitch: 0.1 * es(t, 24.24, 24.34) }][i] }));
+        // the nut, on his open palm, for you to see it well; the fingers close... and there is no nut any more
+        const v = C.veteranos[0], N = v.cosas && v.cosas.nuez, ci = smooth(u01(t, 24.06, 24.19));
+        if (t < 24.19 && N) { const P = [-0.21, 0.5 - 0.1 * ci, 0.47]; N.visible = t < 24.16; N.position.set(P[0], P[1] + 0.052 + 0.02 * ap, P[2] + 0.005); N.rotation.set(0.5, 0.7 + 0.25 * sin(t * 2.2), 0.3); N.scale.setScalar(2.1); mano(v, -1, P, { shape: ci < 0.55 ? 'open' : 'fist', f: [0.35 - 0.1 * ci, 0.16 + 0.6 * ci, 0.92 - 0.55 * ci], n: [-0.06, 1 - 1.1 * ci, 0.05 + 0.95 * ci], codo: [-1, -0.7, 0.05] }); }
+        boom(t, 'crac', 0.2, 0.45, 82, 24.17, 0.42, { id: 'nuez', texto: 'crac', col: '#ffffff', rot: -0.12 });
+        void Cm; void seno; } };
+  }
+  { // ------------------------------------------------------------------------------------------------ harbor 24,62-26,24 · his eyes over a postcard, and inside it a harbour that smokes: he was there
+    const { K, FIJO, vets } = BLB, PS = () => POSTAL.sitio();
+    shots.harbor = { set: K, ...FIJO, smooth: false, club: { humo: 0 }, tonoOsc: [1.4, 2.0, 2.1], cam: (c) => GEMELA(C.veteranos[2], PS(), { u: smooth(c.u), yaw: PI }),
+      act(c) { const t = c.t, v = C.veteranos[2], P = PS(), sube = es(t, 25.98, 26.1), h = es(t, 25.14, 25.95), respira = 0.004 * sin(t * 2.1); c.mark('humo', 25.14); c.mark('aviones', 25.63); c.mark('ojos', 26.02);
+        vets(c, (i) => (i === 2 ? { pose: 'idle', expr: [[0, 'postal'], [26.0, 'hielo', { dur: 0.16 }]], at: null, look: [0.02 * sin(t * 3.1) * (1 - sube), lerp(0.36, -0.06, sube)], headPitch: lerp(0.035, -0.02, sube), headRoll: 0.02 * (1 - sube), blink: t > 25.9 && t < 26.0 ? 1 : 0, browLift: 5 * sube, life: { sacc: false, gaze: false, beats: false, blink: false } } : { at: 'cam', life: { beats: false } }));
+        P.y += respira; POSTAL.pon(P, { yaw: PI, humo: h, sepia: h, aviones: u01(t, 25.44, 26.4) });
+        for (const s of [-1, 1]) agarra(v, s, P.clone().add(V(-s * 0.256, -0.1, -0.012)), { shape: 'carta', f: [s * 0.8, 0.6, 0.06], n: [0.12 * s, 0.05, 1], codo: [s, -1, -0.1] });
+        c.key(POSTAL.obj || POSTAL.g || v); } };
+  }
+  { // ------------------------------------------------------------------------------------------------ son 26,24-28,66 · small among giants · and the same picture as his: your eyes over YOUR photo
+    const { K, seno, FIJO, tu, vets, aire } = BLB;
+    shots.son = { set: K, ...FIJO, smooth: false, cam: cortes((c) => (c.t < 27.11 ? CM(K, [0.07 - 0.05 * u01(c.t, 26.24, 27.11), 1.72, 6.75], [0.0, 1.63, 0], 38) : GEMELA(C.tu, FOTO.sitio(), { yaw: 0 })), 27.11),
+      act(c) { const t = c.t; shots.son.motionBlur = abs(t - 27.13) < 0.028 ? false : 0.03; c.mark('cabezas', 26.42); c.mark('foto1', 27.12); c.mark('ceja1', 27.28); c.mark('bajaFoto', 27.8);
+        if (t < 27.11) {
+          const g = smooth(u01(t, 26.38, 26.5)), pasa = 0.1 * BLB.bot(t - 26.53, 0.06), PM = W3(K, 0.02, (SIT.club.tablero ?? 0.79) + 0.012, 3.62); POSTAL.pon(PM, { yaw: PI + 0.1, pitch: -PI / 2, humo: 1, sepia: 1, plana: true });
+          vets(c, (i) => ({ expr: 'hielo', pose: i === 0 ? 'brazos' : 'idle', at: null, look: [0, 0], dx: [0.08, 0, -0.02, 0][i], life: { gaze: false, beats: false, sacc: false }, headYaw: (1 - g) * [0.62, 0.5, -0.5, -0.5][i] - [1, 1, -1, -1][i] * pasa, headPitch: (1 - g) * [0.34, 0.3, 0.42, 0.3][i], lean: 0.05 * (1 - g) }));
+          C.tu.pide({ gemela: { s: 1, baja: 1, micro: 'R', bajaMicro: 0.25 } });
+          const sw = es(t, 26.6, 26.74) * (1 - es(t, 26.84, 26.96));
+          tu(c, 0, 0, { pose: 'gemela', expr: [[0, 'oficio'], [26.5, 'apuro', { dur: 0.12 }], [26.62, 'glup', { dur: 0.1 }], [26.92, 'apuro', { dur: 0.12 }]], at: null, look: [0.35 * sin(t * 7) * es(t, 26.5, 26.6), 0.12], headPitch: 0.1 * sw - 0.03, headYaw: 0.03 * seno(t, 1.3), y: 0.45 - 0.05 * sw, lean: -0.05 * es(t, 26.46, 26.6) });
+        } else {
+          const b = smooth(u01(t, 27.79, 28.25)), ce = es(t, 27.26, 27.4) * (1 - 0.55 * es(t, 27.85, 28.1)), ai = es(t, 28.3, 28.62);
+          C.tu.pide({ gemela: { s: lerp(1.5, 1.05, b), baja: b, micro: 'R' }, ceja: ce });
+          tu(c, 0, 0, { pose: 'gemela', expr: [[0, 'oficio'], [27.27, 'deadpan', { dur: 0.14 }], [28.0, 'oficio', { dur: 0.2 }]], at: 'cam', blink: (t > 27.84 && t < 27.92) ? 1 : 0, mouth: 0.1 * ai, headRoll: 0.05 * ce, headPitch: -0.05 * ai, browLift: 0, life: { blink: false, sacc: false, beats: false } });
+          aire(C.tu, 0.7 * ai); BLB.gota(C.tu, t, 27.98, 497, 50, { dx: 22, baja: 130, s: 0.05, cuelga: 0.3, dur: 1.2 });
+          vets(c, (i) => ({ at: headW(C.tu) }));
+        } } };
+  }
+  { // ------------------------------------------------------------------------------------------------ sorry 28,66-30,71 · the joke: the hand on the heart... and the mountain that was going to eat you is the first one to break
+    const { K, ES, seno, FIJO, tu, vets, aire } = BLB, B = 30.13;
+    // the picture opens to the right with the chin of the enormous one, and the laugh makes room for the four
+    const CAMP = (t) => { const k = smooth(u01(t, 28.95, 29.42)), q = smooth(u01(t, 30.08, 30.3)); return CM(K, [-4.35 - 0.25 * k, 2.1, 0.2 + 0.1 * k + 0.1 * u01(t, 28.66, 30.71)], [0, lerp(1.2, 1.12, k) + 0.02 * q, lerp(1.62, 1.84, k)], lerp(54, 58.5, k) - 1.5 * q); };
+    shots.sorry = { set: K, ...FIJO, smooth: false, cam: (c) => CAMP(c.t),
+      tonoOsc: [1.4, 2.0, 2.1], club: (t) => ({ corro: true, humo: 0, golpe: t < 30.3 ? 0 : Math.exp(-(t - 30.3) / 0.09) + (t > 30.58 ? 0.6 * Math.exp(-(t - 30.58) / 0.09) : 0) }),
+      act(c) { const t = c.t; c.mark('pecho1', 28.68); c.mark('calla', 29.06); c.mark('barbilla', 29.4); c.mark('ceja2', 29.75); c.mark('carcajada', B); c.mark('mesa', 30.3); c.hit(30.3, 0.35);
+        const ce = es(t, 29.72, 29.86) * (1 - es(t, 30.12, 30.2)), sus = BLB.bot(t - (B + 0.1), 0.07), son = es(t, 30.3, 30.46), pe = es(t, 28.6, 28.76), voz = t > 28.66 && t < 30.44;
+        C.tu.pide({ pecho: { foto: 1, micro: 'R', baja: 0.12, k: 0.6 + 0.4 * pe }, ceja: ce + 0.7 * son });
+        tu(c, -0.62, 0.74, { yaw: -0.98 - 0.12 * ce, pose: 'pecho', expr: [[0, 'sincero'], [29.72, 'deadpan', { dur: 0.14 }], [B + 0.03, 'sorpresa', { dur: 0.08 }], [30.3, 'guason', { dur: 0.14 }]], at: ce > 0.4 ? 'cam' : null, look: [0.62, 0.1 - 0.1 * son], headYaw: 0.02 + 0.1 * sus - 0.12 * son, mouth: voz ? 'voice' : 0, headPitch: 0.12 * kf(t, [[28.66, 0], [28.82, 1], [29.2, 0.7], [29.6, 0.2], [30.1, 0.1]]) - 0.12 * sus, headRoll: 0.06 * ce - 0.05 * son, lean: 0.06 * es(t, 28.68, 28.9) * (1 - es(t, 30.12, 30.2)) - 0.12 * sus - 0.03 * son, y: ES + 0.02 * sus });
+        // each one laughs his own way: [when he breaks, when he bends]
+        const Q = [[B, 30.27], [30.3, 30.5], [30.25, 30.46], [30.22, 30.42]], tb = es(t, 29.38, 29.6) * (1 - es(t, B, B + 0.03));
+        vets(c, (i) => { const [a, b] = Q[i], r = es(t, a, a + 0.1), infla = i === 0 ? es(t, 29.8, B) * (1 - r) : 0;
+          const gol = i === 0 ? (t < 30.3 ? 1 - Math.pow(u01(t, 30.2, 30.3), 2) : 0.75 * abs(sin(PI * (t - 30.3) / 0.28))) : undefined;
+          return { dx: [0, 0.12, 0, 0.12][i], dz: [-0.13, -0.09, 0.13, -0.78][i], yaw: [-0.12, 0.1, 0.05, 0.05][i] - 0.1 * r, expr: i === 0 ? [[0, 'hielo'], [29.38, 'barbilla', { dur: 0.2 }], [a, 'carcajada', { dur: 0.06 }], [b + 0.06, 'carcajada2', { dur: 0.1 }]] : [[0, 'hielo'], [a, 'carcajada', { dur: 0.08 }], [b + 0.04, 'carcajada2', { dur: 0.1 }]],
+            pose: [[0, i === 0 ? 'brazos' : i === 1 ? 'pajita' : 'idle'], [a, 'estalla', { dur: 0.12 }], [b, 'dobla', { dur: 0.14 }]], at: t < a ? headW(C.tu) : 'cam', headRoll: [0.012 * seno(t, 11) * tb, 0, 0, 0][i] + 0.1 * r * [-1, 1, 1, -1][i], headPitch: -0.16 * r * (1 - es(t, b, b + 0.14)) + 0.06 * infla, headYaw: [-0.2, -0.1, -0.2, -0.3][i] * r, lean: -0.05 * infla, browLift: 5 * infla,
+            life: { gaze: false, beats: false, blink: t < 29.9 ? false : undefined, sacc: false }, ...(i === 0 && t > b ? { hz: [['dobla', es(t, b, b + 0.12), { golpe: gol }]] } : i === 3 && t > b ? { hz: [['dobla', es(t, b, b + 0.14), { lado: 1 }]] } : {}) }; }, true);
+        aire(C.veteranos[0], es(t, 29.8, B) * (1 - es(t, B, B + 0.1)));
+      } };
+  }
+  { // ------------------------------------------------------------------------------------------------ silent 30,71-33,51 · the little lamps die, and with them the laugh. For the first time the comedian does nothing... and goes into the photograph
+    const { K, ES, FIJO, tu } = BLB;
+    const CARA = (t) => cara(C.tu, K, 0, 0, { y: ES, cara: lerp(0.262, 0.365, smooth(u01(t, 30.5, 32.75))), sy: lerp(0.345, 0.37, smooth(u01(t, 30.5, 32.75))) });
+    shots.silent = { set: K, ...FIJO, smooth: false, club: (t) => ({ calor: 1 - u01(t, 30.75, 31.05), nucas: 1.04, humo: 0.5 }), cam: (c) => { const a = CARA(c.t), u = es(c.t, 32.8, 33.49); return u > 0 && FOTO.suya ? FOTO.entra(a, FOTO.suya, u) : a; },
+      act(c) { const t = c.t; [30.76, 30.86, 30.98].forEach((q) => c.mark('apaga', q)); c.mark('seCae', 31.2); c.mark('desnuda', 31.62); c.mark('ojosBajan', 32.76); c.mark('entra', 33.08);
+        const b = es(t, 32.72, 32.98), cae = es(t, 31.1, 31.6), risa = (1 - es(t, 30.86, 31.1));
+        C.tu.pide({ pecho: { foto: 1, micro: 'R', baja: smooth(u01(t, 31.15, 31.7)) }, gemela: { baja: 1, bajaMicro: 1, micro: 'R' } });
+        tu(c, 0, 0, { yaw: 0, pose: [[30, 'pecho'], [32.72, 'gemela', { dur: 0.3 }]], expr: [[0, 'oficio'], [31.12, 'contenida', { dur: 0.26 }], [31.42, 'desnuda', { dur: 0.3 }]], ...(b > 0 ? { at: null, look: [0, 0.85 * b] } : { at: 'cam' }), headPitch: 0.17 * b + 0.05 * cae, headRoll: -0.04 * (1 - cae) + 0.015 * cae, lean: 0.015 * risa * abs(sin(t * 8)) + 0.03 * cae, y: ES - 0.02 * cae, blink: t > 31.44 && t < 31.54 ? 1 : (t > 32.7 && t < 32.76 ? 0.7 : 0), life: { blink: false, sacc: false, beats: false, weight: false } });
+      } };
+  }
+  { // ------------------------------------------------------------------------------------------------ fbi 33,51-35,06 · the boy of the photograph, alive... and alone. And someone very big is coming
+    const { K, A, FIJO } = BLB; void K;
+    // he is sitting on his little case, but his face starts exactly where the photo left it (the camera is measured on his real head)
+    const CAMF = (t) => { const k = es(t, 33.62, 34.5); return cara(C.nino, A, 0, 0, { cara: 0.385 * Math.pow(0.15 / 0.385, k), sy: lerp(0.365, 0.375, k), el: 0.03 * k, y: -0.078 * (1 - k), fov: 42 }); };
+    shots.fbi = { set: A, ...FIJO, smooth: false, cam: (c) => CAMF(c.t), anden: (t) => ({ tren: false, sombra: smooth(u01(t, 34.12, 34.85)), bajo: 0.15 }),
+      act(c) { const t = c.t; c.mark('vivo', 33.52); c.mark('sombra', 34.18); c.mark('mira1', 34.8); shots.fbi.desat = 0.4 * (1 - es(t, 33.5, 33.74));
+        const lado = es(t, 34.22, 34.42), sube = es(t, 34.66, 34.86), baja = es(t, 33.86, 34.06) * (1 - lado), res = 0.004 * sin(t * 3);
+        guy(C.nino, t, A, 0, 0, { pose: 'sentado', expr: [[0, 'niFoto'], [33.62, 'niEntereza', { dur: 0.22 }], [34.3, 'niDuda', { dur: 0.2 }], [34.68, 'niAdmira', { dur: 0.16 }]], at: null, look: [0.5 * lado * (1 - sube) - 0.1 * sube, 0.35 * baja + 0.5 * lado * (1 - sube) - 0.62 * sube], headYaw: 0.16 * lado * (1 - 0.4 * sube), headPitch: -0.17 * (1 - es(t, 33.62, 33.9)) + 0.1 * baja + 0.12 * lado * (1 - sube) - 0.3 * sube + res, headRoll: 0.05 * (1 - es(t, 33.62, 33.9)) - 0.03 * lado, blink: (t > 33.56 && t < 33.66) || (t > 34.6 && t < 34.68) ? 1 : 0, life: { blink: false, sacc: false, beats: false, weight: false } });
+        C.nino.hace('sentado', t, 1, { pies: 0.8 * (1 - lado) + 0.05, arriba: 0.35 * sube }); c.key(C.nino.etiqueta); } };
+  }
+  { // ------------------------------------------------------------------------------------------------ agent 35,06-38,00 · two shoes, a suit that never ends and a face of marble · and a pistol at the exact height of his eyes
+    const { A, FIJO } = BLB, AG = C.agente, NI = C.nino, X = -0.3, Z = 1.2;
+    const CAMG = (t) => { const k = smooth(u01(t, 35.19, 35.87)), q = es(t, 36.3, 36.76); return CM(A, [-0.62 - 0.04 * q, lerp(1.3, 1.22, k), -1.62], [lerp(-0.2, 0.02, k), lerp(0.02, 2.0, k) + 0.04 * q, lerp(0.9, 1.2, k)], lerp(50, 56, k)); };
+    const eN = () => altoCara(NI);
+    shots.agent = { set: A, ...FIJO, smooth: false, cam: cortes((c) => (c.t < 36.76 ? CAMG(c.t) : CM(A, [-3.3, eN() + 0.0, 0.34], [0, eN() - 0.31, 0.37], 37.5)), 36.76), anden: (t) => (t < 36.76 ? { respaldo: false } : { columnas: false, gente: 0, bajo: 0.9 }),
+      act(c) { const t = c.t; shots.agent.motionBlur = abs(t - 36.78) < 0.028 ? false : 0.03; c.mark('zapatos', 35.12); c.mark('placa', 35.74); c.mark('vamos', 36.34); c.mark('chaqueta', 37.0); c.mark('culata', 37.23); c.mark('traga2', 37.5); AG.pistolera(0);
+        if (t < 36.76) {
+          // one last step: the second shoe lands beside the first
+          const pa = 1 - es(t, 35.06, 35.14), ab = es(t, 35.7, 35.82) * (1 - es(t, 36.04, 36.14)), va = es(t, 36.24, 36.42), k = smooth(u01(t, 35.14, 35.82)), lev = es(t, 36.45, 36.76);
+          guy(AG, t, A, X, Z + 0.05 * pa, { yaw: PI - 0.06, pose: [[0, 'idle'], [35.52, 'placa', { dur: 0.22 }]], expr: [[0, 'marmol'], [36.28, 'noPuede', { dur: 0.18 }]], at: t < 36.24 ? headW(NI) : null, ...(t < 36.24 ? {} : { look: [-0.75 * va, 0.25 * va], headYaw: -0.32 * va }), headPitch: 0.12 * (1 - va), life: { sacc: false, beats: false }, side: 0.02 * pa });
+          if (t > 35.52) { const kp = es(t, 35.52, 35.72); AG.hace('placa', t, kp, { abre: ab }); if (AG.cosas && AG.cosas.cartera) AG.cosas.cartera.visible = kp > 0.72; }
+          // and the closed wallet, still in his hand, shows the way (agent·2 starts with it there)
+          if (va > 0) { const O = AG.cosas.cartera; O.position.x -= 0.1 * va; O.position.y += 0.05 * va; O.rotation.z += 0.95 * va; O.updateMatrix(); const q = O.quaternion, d = (...v) => V(...v).applyQuaternion(q).toArray(); BLB.mano(AG, -1, V(0.006, -0.05, -0.019).applyMatrix4(O.matrix).toArray(), { f: d(-0.1, -0.99, 0.1), n: d(0, 0.06, 1), codo: [-0.7, -1, 0.05], shape: 'ficha' }); }
+          guy(NI, t, A, 0, 0, { pose: 'sentado', expr: 'niAdmira', at: null, look: [-0.2, -0.4], headPitch: lerp(0.05, -0.36, k) + 0.1 * lev, headYaw: -0.12, y: 0.12 * lev, lean: 0.2 * lev, life: { beats: false, weight: false } });
+          NI.hace('sentado', t, 1, { pies: 0.05, arriba: 0.2 * k });
+        } else {
+          const g = kf(t, [[36.76, 0], [36.98, 0.02], [37.15, 1]]), ve = es(t, 37.14, 37.3), tr = es(t, 37.46, 37.58) * (1 - es(t, 37.7, 37.86));
+          guy(AG, t, A, 0.1, 0.86, { yaw: PI - 0.42, pose: 'guarda', expr: 'marmol', at: null, life: { sacc: false, beats: false, weight: false } }); AG.hace('guarda', t, 1, { k: g }); { const H = AG.torso.children, i = H.indexOf(AG.culata); AG.culata.visible = g > 0.62; if (i > 0 && H[i - 1].visible) H[i - 1].visible = g > 0.62; }
+          guy(NI, t, A, 0, 0, { yaw: 0.0, pose: 'firme', expr: [[0, 'niEntereza'], [37.24, 'niDesconcierto', { dur: 0.16 }], [37.46, 'niTraga', { dur: 0.12 }]], at: null, look: [0.05 * ve, lerp(-0.35, 0.04, ve)], headPitch: lerp(-0.16, 0.02, ve) + 0.05 * tr, headYaw: -0.18, blink: t > 36.96 && t < 37.03 ? 1 : 0, y: -0.012 * tr, life: { blink: false, sacc: false, beats: false, weight: false } });
+          c.key(AG.culata, NI.etiqueta);
+        } } };
+  }
+  { // ------------------------------------------------------------------------------------------------ proud 38,00-39,50 · two steps for each one of his; the label, like a medal. And you even felt important
+    const { A, FIJO } = BLB, NI = C.nino, AG = C.agente, T0 = 38.06, DT = 0.28, LN = 0.36, x0 = 1.36;
+    const XN = (t) => x0 + (LN / DT) * (t - T0);
+    const paso = (t, L, dt, ph = 0) => ({ p: (t - T0) / (2 * dt) + ph, L, vn: 1, v: L / dt, lift: 1, run: 0, moving: true, turning: 0, x: 0, z: 0, yaw: PI / 2, s: 0 });
+    shots.proud = { set: A, ...FIJO, hand: 0.003, smooth: false, cam: (c) => { const x = XN(c.t), k = smooth(u01(c.t, 38.5, 39.3)); return CM(A, [x + lerp(0.5, 0.34, k), 0.98, lerp(4.25, 3.65, k)], [x + lerp(0.3, 0.22, k), lerp(0.92, 0.97, k), 0.1], 38); }, anden: (t) => ({ tren: false, vapor: es(t, 39.12, 39.47), calido: es(t, 39.28, 39.46) }),
+      act(c) { const t = c.t; for (let i = 0; i < 5; i++) c.mark('pasos', T0 + DT * i); shots.proud.desat = 0.85 * es(t, 39.26, 39.4) * (1 - es(t, 39.4, 39.48)); c.mark('importante', 38.78); c.mark('tope', 39.4);
+        const o = es(t, 38.7, 38.94), mira = es(t, 38.2, 38.36) * (1 - es(t, 38.6, 38.74));
+        guy(NI, t, A, XN(t), 0.1, { yaw: PI / 2, walk: paso(t, LN, DT), pose: 'marcha', expr: [[0, 'niEntereza'], [38.7, 'niOrgullo', { dur: 0.22 }]], at: null, look: [lerp(0.25 * mira, 0.1, o), -0.35 * mira - 0.1 * o], headYaw: -0.3 - 0.12 * mira, headPitch: 0.03 - 0.1 * mira, headRoll: 0.04 * o, life: { beats: false, sacc: false } });
+        NI.hace('marcha', t, 1, { _anda: 1, paso: (t - T0) / (2 * DT), saluda: o });
+        guy(AG, t, A, XN(t) + 0.9, 0.95, { yaw: PI / 2, walk: paso(t, LN * 2, DT * 2), pose: 'anda', expr: 'marmol', at: null, life: { beats: false } });
+        c.key(NI.etiqueta); } };
+  }
+  // ================================================================================================ BLOCK C · camp fence crime (1943). No gags, no smiles after 40.14: what he feels is in the back, the look and the hand
+  {
+    const LOCK = { hand: 'locked', vary: false, carry: false };
+    // a camera by its position, yaw (rad to the left of z-) and pitch (rad down)
+    const mira = (p, yaw, pit, fov) => { const P = W3('campo', ...p), d = V(-sin(yaw) * cos(pit), -sin(pit), -cos(yaw) * cos(pit)); return { pos: P, look: P.clone().addScaledVector(d, 4), fov, roll: 0 }; };
+    const mezcla = (A, B, k) => ({ pos: A.pos.clone().lerp(B.pos, k), look: A.look.clone().lerp(B.look, k), fov: lerp(A.fov, B.fov, k), roll: 0 });
+
+    // ---- camp 39.50-41.49. The dust opens and we are already behind his shoulder; at «campo» both stop; the crane goes up and over his head there is a whole town like him
+    const zN = (t) => 2.3 + 0.95 * max(0, 40.14 - t), XN = -0.42;
+    CAMS2.campGrua = (u, k = smooth(clamp01((u - 0.33) / 0.48))) => { const t = 39.5 + 1.99 * u, z = zN(t); return mezcla(mira([-0.13, 1.16, z + 2.46], 0.045, 0.0, 46), mira([-0.05, 2.2, 5.95], 0.005, 0.285, 46), k); };
+    CAMS2.campFinal = () => CAMS2.campGrua(1);
+    const grande = (c, s) => { if (!c.etiqueta) return; c.etiqueta.userData.s1 ??= c.etiqueta.scale.x; c.etiqueta.scale.setScalar(c.etiqueta.userData.s1 * s); }; // the tag has to be read on a phone
+    RESET.push(() => { for (const g of [C.nino, C.gente[0], C.gente[2], C.gente[3], C.gente[6]]) grande(g, 1); });
+    shots.camp = { set: 'campo', cam: cam((c) => CAMS2.campGrua(u01(c.t, 39.5, 41.49))), ...LOCK, campo: { polvo: (t) => Math.pow(1 - u01(t, 39.49, 39.8), 2) },
+      act: (c) => { const t = c.t, anda = 1 - sstep(40.06, 40.2, t), gira = es(t, 40.94, 41.2);
+        c.mark('polvo', 39.52); c.mark('para2', 40.14); c.mark('etiquetas', 40.82); c.mark('laSuya', 41.2);
+        guy(C.nino, t, 'campo', XN, zN(t), { yaw: PI - 0.06 - 2.2 * gira, pose: [[39, 'marcha'], [40.12, 'separa'], [40.94, 'etiqueta', { dur: 0.26 }]], walk: anda, expr: [[39, 'niOrgullo'], [40.16, 'niDuda'], [41.02, 'niDesconcierto']], at: null, look: t < 40.12 ? [0.5, -0.5] : t < 40.98 ? [0.1, 0] : [0, 0.7], headYaw: [[39, -0.62], [40.16, -0.12, { dur: 0.22 }], [40.94, 0, { dur: 0.2 }]], headPitch: [[39, -0.16], [40.16, -0.02, { dur: 0.22 }], [41.0, 0.26, { dur: 0.26 }]] });
+        if (gira > 0) C.nino.hace('etiqueta', t, gira, { alza: 1.25, vuelta: 0, dos: false }); grande(C.nino, 1.6);
+        const p = smooth(u01(t, 40.22, 40.74)); guy(C.agente, t, 'campo', 0.6 + 1.4 * p, zN(t) - 0.95 + 0.15 * p, { yaw: PI - 0.6 * sin(PI * p), pose: anda > 0.5 || (p > 0 && p < 1) ? 'anda' : 'idle', walk: max(anda, sin(PI * p)), expr: 'marmol' });
+        [[C.gente[0], 0.16, -0.5, 0.05], [C.gente[6], 0.74, -0.2, -0.2]].forEach(([g, x, z, y], i) => { const q = es(t, 40.68 + 0.07 * i, 40.92 + 0.07 * i); guy(g, t, 'campo', x, z, { yaw: lerp(PI - 0.25, y, q), pose: 'maleta', expr: 'dignidad', at: null, look: q > 0.5 ? [-0.25, 0.12] : [0, 0], blink: q > 0.5 ? 0 : undefined, headYaw: -0.12 * q }); grande(g, 1.6); });
+        [[C.gente[5], 0.62, -1.7, 0.3], [C.gente[4], 0.05, -2.7, -0.2], [C.gente[1], 0.85, -3.4, 0.1]].forEach(([g, x, z, y]) => guy(g, t, 'campo', x, z, { yaw: PI + y, pose: 'maleta', expr: 'espera' })); } };
+
+    // ---- fence 41.49-43.81. From outside, through the wire: the agent leaves, the boy stays; the flag opens, and out of habit his left hand goes to his heart... and does not get there
+    // the way of the hand (the same one in `crowd`, 1988): it leaves at T0, takes DUR s to get a palm away from the chest
+    const MANO = CAMS2.manoPecho = { t0: 42.8, dur: 0.5, para: [0.32, 0.45, 0.33], baja: 43.38, bajaDur: 0.4, k: (a) => smooth(clamp01(a / 0.5)) };
+    const curva = (P, q) => { const i = min(P.length - 2, floor(q * (P.length - 1))), u = q * (P.length - 1) - i, g = (j) => P[max(0, min(P.length - 1, j))]; return [0, 1, 2].map((n) => { const [a, b, c2, d] = [g(i - 1)[n], g(i)[n], g(i + 1)[n], g(i + 2)[n]]; return 0.5 * (2 * b + (c2 - a) * u + (2 * a - 5 * b + 4 * c2 - d) * u * u + (3 * b - a - 3 * c2 + d) * u * u * u); }); };
+    shots.fence = { set: 'campo', ...LOCK, cam: cam((c) => { const k = u01(c.t, 41.49, 43.81); return mira([lerp(29.99, 29.83, k), 0.84, 2.95], lerp(0.045, -0.005, k), -0.03, 37); }), campo: { bandera: (t) => sstep(42.14, 42.74, t) },
+      act: (c) => { const t = c.t, [X, , Z] = SIT.campo.ninoB; c.mark('suelta', 41.55); c.mark('bandera2', 42.16); c.mark('mano1', 42.82); c.mark('noLlega', 43.32);
+        guy(C.nino, t, 'campo', X, Z, { yaw: 0.06, pose: [[41, 'alambrada'], [MANO.t0, 'alambre', { dur: 0.3 }]], expr: [[41, 'niDesconcierto'], [42.3, 'niAdmira'], [43.36, 'niEntereza']], at: null, look: t < 42.2 ? [0.7, -0.1] : t < 43.1 ? [0.55, -0.6] : t < 43.4 ? [0.5, 0.75] : [0.05, 0.15], blink: t > 42.02 ? 0 : undefined, headYaw: [[41, 0.5], [42.2, 0.42, { dur: 0.3 }], [43.3, 0.06, { dur: 0.35 }]], headPitch: [[41, 0], [42.2, -0.16, { dur: 0.3 }], [43.12, 0.06, { dur: 0.3 }]] });
+        // the left hand, by hand: it lets go of the wire, goes round, and stops a palm away from the heart
+        const a = t - MANO.t0; if (a > -0.02) { const s = MANO.k(a), d = smooth(u01(t, MANO.baja, MANO.baja + MANO.bajaDur)), tie = 0.006 * sin(t * 31) * pulse(t, 43.28, MANO.baja + 0.1, 0.05), P = curva([[0.2, 0.43, 0.35], [0.36, 0.33, 0.35], MANO.para], s), L = [0.33, -0.1, 0.12], tr = C.nino.torso; tr.updateWorldMatrix(true, false); const W = tr.localToWorld(V(lerp(P[0], L[0] + 0.06 * sin(PI * d), d) + tie, lerp(P[1], L[1], d), lerp(P[2], L[2], d) + tie));
+          if (d < 0.98) agarra(C.nino, 1, W, { f: [lerp(lerp(0, -0.55, s), -0.05, d), lerp(lerp(0.9, 0.82, s), -0.95, d), 0.12], n: [lerp(lerp(0, -0.72, s), -0.95, d), 0, lerp(lerp(0.98, -0.68, s), -0.1, d)], codo: [1, -0.75, -0.05], shape: a < 0.08 ? 'niReja' : 'suelta' }, smooth(clamp01(a / 0.1)) * (1 - smooth(clamp01((d - 0.7) / 0.28)))); }
+        const g = u01(t, 41.44, 42.1); if (g < 1) guy(C.agente, t, 'campo', lerp(30.22, 31.7, g), 0.85, { yaw: PI / 2 + 0.55, pose: 'anda', walk: 1, expr: 'marmol' });
+        BANDERA.sombra(W3('campo', X, 1.05, -0.1), u01(t, 42.55, 43.35)); c.key(C.nino.etiqueta); } };
+
+    // ---- crime 43.81-45.92. He looks on the tag for what he has done: blank on both sides. And two hands come to his shoulders: that is his crime
+    const XC = 60, ZC = -0.62;
+    shots.crime = { set: 'campo', ...LOCK, cam: cam((c) => { const k = Math.pow(smooth(u01(c.t, 44.52, 45.16)), 0.85); return mezcla(mira([XC + 0.1, 0.72, ZC + 2.57], 0, 0, 38), mira([XC + 0.01, 1.03, ZC + 4.45 + 0.1 * u01(c.t, 45.2, 45.92)], 0, 0, 38), k); }),
+      act: (c) => { const t = c.t; c.mark('blanco', 43.98); c.mark('manos', 44.56); c.mark('familia', 45.12);
+        guy(C.nino, t, 'campo', XC, ZC, { yaw: 0, pose: 'etiqueta', expr: [[43, 'niCurioso'], [44.22, 'niPregunta'], [45.2, 'niEntereza']], at: t < 44.18 ? null : 'cam', look: [0, 0.6], blink: t > 44.2 && t < 44.9 || t > 45.1 ? 0 : undefined, headPitch: [[43, 0.16], [44.16, -0.06, { dur: 0.16 }], [45.2, -0.12, { dur: 0.3 }]], headRoll: [[44.1, 0], [44.2, -0.06, { dur: 0.2 }], [45.2, 0.06, { dur: 0.3 }]], lean: [[45.1, 0], [45.2, -0.12, { dur: 0.35 }]] });
+        C.nino.hace('etiqueta', t, 1, { vuelta: es(t, 43.88, 44.08), alza: lerp(1.0, 0.7, es(t, 45, 45.3)) }); grande(C.nino, 1.35);
+        if (t > 44.34) { C.nino.root.updateMatrixWorld(true); const e2 = outq(u01(t, 44.36, 44.58), 2); [[C.gente[2], -1], [C.gente[3], 1]].forEach(([p, q]) => { const br = C.nino.arms.find((a) => a.side === q), w = br.sh.getWorldPosition(V()).add(V(0, 0.045, 0)); guy(p, t, 'campo', XC + q * lerp(1.1, 0.52, e2), ZC - 0.32, { yaw: -q * 0.16, pose: 'foto', expr: 'dignidad', at: 'cam', blink: t < 45.5 ? 0 : undefined }); p.hace('foto', t, 1, { s: -q, w, k: es(t, 44.38, 44.57) }); if (p.cosas && p.cosas.maletaG) p.cosas.maletaG.visible = false; grande(p, 1.25); }); } } };
+  }
+  // ================================================================================================ BLOCK C · chair, chair·2, both: the dark stage (1983) and the camp that comes back
+  {
+    const LOCK = { hand: 'locked', vary: false, carry: false };
+    const mezcla = (A, B, k) => ({ pos: A.pos.clone().lerp(B.pos, k), look: A.look.clone().lerp(B.look, k), fov: lerp(A.fov, B.fov, k), roll: 0 });
+    const sienta = (c, o = {}) => guy(C.tu, c.t, 'plato', -0.5, 0, { y: seatY(C.tu, PLATO.asiento), sit: 1, pose: 'silla', ...o });
+    // both hands as one bowl in front of the chest (frame of his trunk), k: how much of it over the pose
+    const cuenco = (y = 0.2, k = 1, z = 0.4) => { contacto(C.tu, -1, 'hip', k, { W: [-0.085, y, z], f: [0.62, 0.0, 0.78], n: [0.1, 0.98, 0.1], codo: [-0.9, -0.7, -0.1], shape: 'kt_plato' }); contacto(C.tu, 1, 'hip', k, { W: [0.075, y + 0.035, z + 0.02], f: [-0.66, 0.02, 0.74], n: [-0.05, 1, 0.1], codo: [0.9, -0.7, -0.1], shape: 'kt_plato' }); };
+    const YM = 0.33;
+
+    // ---- chair 45.92-47.31. An insert: the same tag, forty years older, between his fingers; two clean folds, the red light of the film camera, the wings
+    const P0 = () => W3('plato', -0.5, 1.0, 0.58), P1 = () => W3('plato', -0.5, 0.92, 0.56), camMano = (u) => { const k = smooth(clamp01((u - 0.44) / 0.24)); return aim(P0().lerp(P1(), k), { d: 1.02, az: lerp(-1.62, -1.36, u), el: -0.02, fov: 34, sx: 0.5, sy: 0.45 }); };
+    // ---- chair·2 47.31-49.59. They are shooting: the crane comes down from the lamps to his face; he lifts his eyes from the paper to a place where there is nothing, and the black opens
+    const camBaja = (t) => { const k = smooth(u01(t, 47.31, 48.75)), A = aim(W3('plato', -0.5, 1.5, 0), { d: 5.4, az: 0.34, el: 0.34, fov: 44, sx: 0.5, sy: 0.38 }), B = aim(W3('plato', -0.5, 1.5, 0), { d: 2.86 - 0.12 * u01(t, 48.75, 49.59), az: 0.08, el: 0.0, fov: 42, sx: 0.48, sy: 0.3 }); return mezcla(A, B, k); };
+    shots.chair = { set: 'plato', ...LOCK, cam: cortes((c) => (c.t < 47.31 ? sinTilde(camMano(u01(c.t, 45.92, 47.31)), c.t, 45.92, -1) : camBaja(c.t)), 47.31), plato: { piloto: (t) => (t >= 46.67 ? 1 : 0), campo: (t) => sstep(48.42, 49.2, t) },
+      focus: (t) => (t < 47.31 ? P0() : W3('plato', -0.5, 1.5, 0.3)),
+      act: (c) => { const t = c.t; c.mark('pliegue', 46.06); c.mark('pliegue', 46.45); c.mark('piloto', 46.67); c.mark('alas', 46.75); c.mark('recuerda', 47.95); c.mark('amanece', 48.44);
+        const dos = t >= 47.31, vi = es(t, 48.6, 49.1); C.tu.pide({ silla: { mano: 'regazo', silla: false }, viento: 0.5 * vi, dir: [1, 0.3] });
+        sienta(c, { expr: dos ? [[47, 'sincero'], [47.95, 'recuerda']] : 'sincero', at: null, look: t < 47.93 ? [0, 0.65] : [0.42, -0.12], blink: t > 48.0 && t < 49.2 ? 0 : undefined, headPitch: [[47, 0.12], [47.9, -0.1, { dur: 0.3 }]], headYaw: [[47, 0], [47.9, 0.24, { dur: 0.34 }]], headRoll: [[47, 0], [48.75, 0.055, { dur: 0.6 }]] });
+        const e = kf(t, [[46.0, 0], [46.13, 1], [46.39, 1], [46.52, 2], [46.7, 2], [46.86, 3]]), q = es(t, 46.56, 46.74); cuenco(YM, 1, dos ? 0.4 : 0.47); const nido = () => { const h = handOf(C.tu, -1).clone().add(handOf(C.tu, 1)).multiplyScalar(0.5); h.z += 0.05; h.y += dos ? 0.045 : 0.035; return h; };
+        if (dos || q >= 1) { ETIQUETA.pon(nido(), { estado: e, ancla: 'base', acabado: 'vieja', s: dos ? 1.8 : 1.6, yaw: dos ? -0.35 : camAz(t) - 0.2 * es(t, 46.7, 46.86) }); return; }
+        // the fingers: the left hand holds it from behind, with the thumb in front; the right one brings each fold, presses it and goes away
+        const P = P0(), pl = (t0) => pulse(t, t0 - 0.14, t0 + 0.2, 0.12), f1 = pl(46.06), f2 = pl(46.45), f = max(f1, f2), w = 1 - q; if (q > 0) P.lerp(nido().add(V(0, 0.07, 0)), q);
+        ETIQUETA.pon(P.clone(), { estado: e, acabado: 'vieja', s: 1.6, yaw: camAz(t), cordel: 1 - clamp01(e * 3) });
+        agarra(C.tu, 1, P.clone().add(V(0.066, -0.07 + 0.012 * f, 0.005 - 0.01 * e)), { f: [-0.05, 0.86, 0.5], n: [-0.98, 0.0, 0.12], codo: [0.9, -0.9, 0.2], shape: 'pinch' }, w);
+        agarra(C.tu, -1, P.clone().add(V(-0.02, lerp(-0.2, f1 > f2 ? -0.02 : -0.045, f), lerp(-0.1, f1 > f2 ? 0.0 : -0.02, f))), { f: [0.2, 0.7, 0.68], n: [0.96, 0.05, 0.12], codo: [-0.9, -0.9, -0.2], shape: 'pinch' }, w); } };
+    const camAz = (t) => lerp(-1.62, -1.36, u01(t, 45.92, 47.31));
+
+    // ---- both 49.59-50.95. The second of the three shots of two: for the kick he needed a double; for this memory, nobody. The boy is not a ghost: he is there, in colour
+    shots.both = { set: 'plato', ...LOCK, plato: { campo: 1, caja: true }, cam: cam(() => { const h = altoCara(C.tu) + seatY(C.tu, PLATO.asiento); return EN_DOS(C.tu, C.nino, { set: 'plato', x: 0, sep: 1, ha: h, hb: h, cara: 0.215, y0: 0.325 }); }),
+      act: (c) => { const t = c.t, m = es(t, 49.76, 49.96), so = es(t, 50.16, 50.36); c.mark('seMiran', 49.82); c.mark('sonrisa', 50.2); C.tu.pide({ ofrece: { silla: false, grullita: false }, viento: 0.5, dir: [1, 0.3] });
+        sienta(c, { pose: 'ofrece', yaw: 0.16, expr: [[49, 'sincero'], [50.2, 'chica']], at: null, look: [lerp(0.35, 0.62, m), lerp(0.62, -0.02, m)], headYaw: lerp(0.18, 0.36, m), headPitch: lerp(0.16, 0.0, m), headRoll: 0.07 + 0.03 * so, blink: t > 49.95 ? 0 : undefined });
+        contacto(C.tu, 1, 'hip', 1, { W: [0.45, 0.33, 0.4], f: [0.42, 0.06, 0.8], n: [0.02, 1, 0.12], codo: [0.9, -0.8, -0.2], shape: 'kt_plato' }); ETIQUETA.palma(C.tu, 1, { s: 1.8, yaw: -0.4, acabado: 'vieja' });
+        guy(C.nino, t, 'plato', 0.5, 0.05, { pose: 'sentado', y: PLATO.cajaY, yaw: -0.16, expr: [[49, 'niCurioso'], [50.14, 'niGrulla']], at: null, look: [lerp(-0.4, -0.62, m), lerp(0.6, -0.02, m)], headYaw: lerp(-0.18, -0.36, m), headPitch: lerp(0.14, 0.0, m), headRoll: 0.07 + 0.03 * so, blink: t > 49.95 ? 0 : undefined }); C.nino.hace('sentado', t, 1, { etiqueta: 1, pies: 0.3 }); } };
+  }
+  // ================================================================================================ BLOCK C · cut, stay: the cutting room (1984). The editor falls asleep; the scene stays
+  {
+    const LOCK = { hand: 'locked', vary: false, carry: false };
+    const mezcla = (A, B, k) => ({ pos: A.pos.clone().lerp(B.pos, k), look: A.look.clone().lerp(B.look, k), fov: lerp(A.fov, B.fov, k), roll: 0 });
+    const XM = 0.72, mon = (c, o, x = XM) => guy(C.montador, c.t, 'montaje', x, 0.05, { yaw: -0.25, ...o }), coge = (T9) => { agarra(C.montador, -1, T9.anillos[0]); agarra(C.montador, 1, T9.anillos[1]); };
+    const PM0 = MONTAJE.PM.map((m) => m.map && [m.map.repeat.clone(), m.map.offset.clone()]); RESET.push(() => MONTAJE.PM.forEach((m, i) => { if (PM0[i] && m.map) { m.map.repeat.copy(PM0[i][0]); m.map.offset.copy(PM0[i][1]); } }));
+    const cerca = () => { for (const m of MONTAJE.PM) if (m.map) { m.map.repeat.set(0.72, 0.72); m.map.offset.set(0.14, 0.2); } }; // he, bigger in every picture of the strip
+    shots.cut = { set: 'montaje', ...LOCK, cam: cam((c) => { const t = c.t, k = smooth(u01(t, 52.2, 52.6)), v = 0.16 * (1 - outq(u01(t, 51.0, 51.3), 2)); return mezcla(CM('montaje', [0.16, 1.25 + v, 5.05], [0.16, 1.13 + v, 1.15], 40), CM('montaje', [0.23, 1.36, 4.62], [0.23, 1.27, 1.15], 40), k); }), montaje: { tira: { sitio: [-0.17, 1.36, 1.15, 0, 0.94], y: (t) => (t < 51.17 ? 7 * Math.pow(1 - clamp01((t - 50.9) / 0.27), 2) : 0.03 * wob(t - 51.17, 5, 0.09)), estado: (t) => (t >= 51.76 ? 1 : 0) } }, focus: (t) => (t < 52.25 ? en('montaje', 'tira') : W3('montaje', XM, 1.79, 0.2)),
+      act: (c) => { const t = c.t; cerca(); c.mark('frena', 51.17); c.mark('hojas', 51.28); c.mark('encoge', 51.76); c.mark('foco2', 52.25); c.mark('bostezo', 52.42);
+        const bo = es(t, 52.34, 52.66); mon(c, { expr: 'aburrido', y: 0.3 + 0.08 * bo, lean: 0.24, headPitch: -0.2 }, XM + 0.03);
+        const ent = 1 - outq(u01(t, 50.95, 51.12), 2); coge(TIJERAS.pon(W3('montaje', 0.44 + 0.5 * ent, 1.335 + 0.03 * bo, 1.2), { abre: lerp(0.1, 0.415, outq(u01(t, 51.26, 51.42), 3)) + 0.012 * sin(t * 5), rz: -0.08, ry: 0.5, s: 1.02 })); C.montador.bostezo(0.55 * u01(t, 52.36, 52.8)); } };
+    shots.stay = { set: 'montaje', ...LOCK, cam: cam(() => aim(W3('montaje', 0.8, 1.79, 0.05), { d: 2.72, az: -0.3, el: 0.0, fov: 40, sx: 0.66, sy: 0.35 })), montaje: { tira: { sitio: 'queda', estado: (t) => (t < 53.32 ? 1 : 0) } },
+      act: (c) => { const t = c.t; cerca(); c.mark('puchero', 53.28); mon(c, { expr: 'aburrido' }, 0.8); coge(MONTAJE.tijeras('queda', { fuera: sstep(53.25, 53.5, t) })); C.montador.bostezo(lerp(0.55, 1, u01(t, 53.24, 53.5))); } };
+  }
+  // ================================================================================================ BLOCK D · 1: oscar 53.84 · sign 55.37 · crowd 58.13 (the gala, the signature, the camp in 1988)
+  {
+    const FIJO = { hand: 'locked', vary: false, carry: false }, back = (u, s = 1.6) => { u = clamp01(u) - 1; return u * u * ((s + 1) * u + s) + 1; };
+    // the four of 1988 are not in C as people of their own: they join the cast so that the reset of every frame hides them
+    const MAY = [4, 5, 6, 7].map((i) => (C.gente[i] && C.gente[i].mayor) || C.gente[i]); for (const m of MAY) if (m && !CAST.includes(m)) CAST.push(m);
+    const pide = (x, o) => { if (x && x.pide) x.pide(o); }, hace = (x, ...a) => { if (x && x.hace) x.hace(...a); };
+
+    // ---------------------------------------------------------------- OSCAR: the follow spot sweeps the row and brakes on him; ¿me?; he gets half up, the boy hangs on his arm. Nominated: nobody goes near the trophy
+    const sent = (c, x, bx, o = {}) => guy(x, c.t, 'gala', bx, o.dz || 0, { y: seatY(x, GALA.asiento) + (o.dy || 0), sit: 1, ...o });
+    shots.oscar = {
+      set: 'gala', cam: cam((c) => { const t = c.t, k = 1 - Math.pow(1 - clamp01((t - 53.84) / 0.42), 2.4), e = es(t, 54.6, 55.1); return CM('gala', [lerp(-1.95, -2.0, e), 1.76, lerp(6.0, 5.85, e)], [lerp(-1.75, 0.25, k), lerp(1.45, 1.27, k) + 0.08 * e, 0], 40); }),
+      hand: 'calm', cap: 0.72, gala: { publico: (t) => (t < 54.8 ? 0.25 : 1) },
+      act(c) {
+        const t = c.t; c.mark('foco', 54.14); c.mark('yo', 54.27); c.mark('medio', 54.74); c.mark('aplauso', 55.1);
+        const A = C.tu, s = s0De(A), y0 = seatY(A, GALA.asiento), up = back(u01(t, 54.6, 54.8), 1.2), yo = es(t, 54.23, 54.36) * (1 - es(t, 54.58, 54.7)), ry = lerp(y0, -0.05, 0.62 * up);
+        A.baseLook = 'gala';
+        pide(A, { butaca: { yo, y: (0.775 - ry + 0.14 * lerp(1, 0.45, up)) / s, x: 0.42 / s } });
+        guy(A, t, 'gala', 0, 0.02 + 0.2 * up, { y: ry, sit: lerp(1, 0.45, up), pose: 'butaca', lean: 0.26 * up, headPitch: -0.2 * up, expr: [[53.8, 'oficio'], [54.16, 'sorpresa'], [54.3, 'yo'], [54.7, 'sorpresa']], mouth: 0.15 * es(t, 54.16, 54.22) + 0.75 * es(t, 54.68, 54.8), look: t < 54.12 ? [-0.5 + 0.5 * u01(t, 53.84, 54.1), -0.1] : [0.12, -0.05], yaw: -0.12 });
+        if (C.chico) { A.root.updateMatrixWorld(true); const W = A.arms.find((a) => a.side === 1).el.getWorldPosition(V()).lerp(handOf(A, 1), 0.12).add(V(0.0, 0.03, 0.06)), g = es(t, 54.62, 54.78); pide(C.chico, { pajarita: 1, butaca: { lado: 'R', W } }); sent(c, C.chico, 1.04 - 0.2 * g, { dz: 0.12 * g, lean: 0.14 * g, headRoll: 0.1 * g, yaw: lerp(-0.1, -0.35, es(t, 54.2, 54.35)), pose: 'butaca', from: 'idle', k: g, expr: [[53.8, 'embobado'], [54.66, 'risa']], headYaw: -0.45 * es(t, 54.18, 54.34), mouth: 0.6 * es(t, 54.66, 54.76), dy: 0.03 * abs(sin(10 * (t - 54.7))) * g, look: [-0.6 * es(t, 54.16, 54.24), 0] }); }
+        if (C.doble) { const a = es(t, 54.78, 54.92); pide(C.doble, { pajarita: 1, butaca: { palmas: a, ritmo: 3 } }); sent(c, C.doble, -0.93, { yaw: 0.08, pose: 'butaca', expr: [[53.8, 'impasible'], [54.76, 'aplaude']], headYaw: 0.42 * es(t, 54.3, 54.5), look: [0.6 * es(t, 54.26, 54.36), 0] }); }
+        if (C.rubio) sent(c, C.rubio, -2.08, { yaw: 0.1, expr: [[53.8, 'bien'], [54.7, 'gracias']], headYaw: 0.3 * es(t, 54.2, 54.4) });
+      },
+    };
+
+    // ---------------------------------------------------------------- SIGN: the pen writes barbed wire; the pen goes up, the barbs open and fall; a paper crane is left hanging
+    shots.sign = { set: 'firma', cam: cam((c) => CAMS2.firma(c.t)), hand: 'locked', cap: 0.72, act(c) { c.mark('pluma', 55.56); c.mark('levanta', 56.96); for (let i = 0; i < 5; i++) c.mark('puas', FIRMA.T.caen + i * FIRMA.T.paso + 0.02); c.mark('cuelga', 57.66); if (FIRMA.manoG) c.key(FIRMA.pluma); } };
+
+    // ---------------------------------------------------------------- CROWD: the flag goes aside like a curtain: the same place, 45 years later. One more among them; the hand that did not get there in fence gets there now
+    const [tx, , tz] = SIT.campo.tu || [-0.12, 0, -1.5];
+    // the crane shot of camp, backwards; it stops with his hand (y 0.55) clear of the words
+    const CRB = () => aim(W3('campo', tx, 1.62, tz), { d: 3.85, az: 0.06, el: 0.02, fov: 40, sx: 0.44, sy: 0.265 }), CR = (u, k = smooth(clamp01(u / 0.53))) => { const A = CAMS2.campFinal(), B = CRB(); return { pos: A.pos.clone().lerp(B.pos, k), look: A.look.clone().lerp(B.look, k), fov: lerp(A.fov, B.fov, k), roll: 0 }; };
+    shots.crowd = {
+      set: 'campo88', cam: cam((c) => CR(u01(c.t, 58.27, 60.4))), ...FIJO, cap: 0.72, campo: { telon: (t) => u01(t, 58.2, 58.62), vuelo: 59.24 },
+      act(c) {
+        const t = c.t; c.mark('telon', 58.27); c.mark('vuelo', 59.24); c.mark('mano3', 59.56); c.mark('pecho3', 60.0);
+        const A = C.tu, k = smooth(u01(t, 59.52, 60.0)); A.baseLook = '1988'; pide(A, { papel: 1, viento: 0.35, pecho: { k: es(t, 59.8, 60.0) } });
+        guy(A, t, 'campo', tx, tz, { yaw: 0.04, pose: 'pecho', from: 'idle', k, expr: [[58, 'sincero'], [59.62, 'contenida']], mouth: 0, look: [lerp(-0.35, 0.0, es(t, 59.0, 59.4)), lerp(-0.4, 0.05, es(t, 59.0, 59.4))], headYaw: -0.16 * (1 - es(t, 58.95, 59.4)), headPitch: -0.08 * (1 - es(t, 58.95, 59.4)) });
+        if (MAY[2]) guy(MAY[2], t, 'campo', 0.71, -2.05, { yaw: -0.1, expr: [[58, 'dignidad'], [59.8, 'ternura']], pose: 'junta', headYaw: -0.5 * es(t, 59.7, 60.05), look: [-0.5 * es(t, 59.66, 59.8), 0] });
+        if (MAY[0]) guy(MAY[0], t, 'campo', -0.95, -2.35, { yaw: 0.12, expr: [[58, 'dignidad'], [59.7, 'alivio']], headPitch: -0.22 * es(t, 59.45, 59.8), look: [0.1, -0.5 * es(t, 59.4, 59.55)] });
+        if (MAY[1]) guy(MAY[1], t, 'campo', -1.45, -3.3, { yaw: 0.2, expr: 'sonrisa', headPitch: -0.25 * es(t, 59.5, 59.9) });
+        if (MAY[3]) guy(MAY[3], t, 'campo', 1.25, -3.2, { yaw: -0.15, expr: 'alivio', headPitch: -0.2 * es(t, 59.6, 60) });
+      },
+    };
+  }
+  // ================================================================================================ BLOCK D · 2: karate! 60.55 · kid 61.42 · age 64.23 (the gym again, 1983 -> 2025)
+  {
+    const FIJO = { hand: 'locked', vary: false, carry: false }, back = (u, s = 1.6) => { u = clamp01(u) - 1; return u * u * ((s + 1) * u + s) + 1; }, pide = (x, o) => { if (x && x.pide) x.pide(o); };
+    // the tray of the judge's chair, only for this shot
+    const BAND = bld((b) => { b.box(1.08, 0.04, 0.22, '#b57f46', 0, 1.475, 0.5, 0, 0, 0, 0.014); for (const x of [-1, 1]) b.rod([x * 0.35, 1.45, 0.18], [x * 0.35, 1.46, 0.52], 0.022, '#b57f46', 8); }, 0.01); GIM.JUEZ.add(BAND); const JQ = -0.4; BAND.visible = false; RESET.push(() => { BAND.visible = false; GIM.JUEZ.rotation.y = JQ; });
+
+    // ---------------------------------------------------------------- KARATE!: the judge is back, with the unfinished business. A little paper crane goes by; she takes out the mended plank: ¿and this?
+    const JU = SIT.gimnasio.juez, JYW = -0.09, camJ = () => aim(W3('gimnasio', JU[0], 2.35, JU[2]), { d: 3.7, az: -0.12, el: -0.02, fov: 38, sx: 0.48, sy: 0.262 });
+    shots.karate = {
+      set: 'gimnasio', cam: cam(camJ), ...FIJO, cap: 0.72, gimnasio: { marcadorEn: false, animo: 0.25, rodaje: 0 },
+      act(c) {
+        const t = c.t; c.mark('cruza', 60.6); c.mark('toc2', 61.14); BAND.visible = true;
+        const u = u01(t, 60.52, 60.94), Cm = camJ(), Pg = enPlano(Cm, lerp(-0.12, 1.14, u), 0.16 - 0.08 * sin(PI * u * 0.9), 3.9), k = u01(t, 60.88, 61.14), ve = es(t, 61.12, 61.22);
+        if (u < 1) ETIQUETA.pon(Pg, { estado: 3, acabado: 'vieja', s: 2.6, yaw: 0.25, rz: 0.12 * sin(t * 9), alas: 0.5 + 0.75 * sin(t * 34) });
+        // the plank lies flat on the tray; the wing stands it up on its edge, in front of everybody: toc
+        const kb = Math.pow(u01(t, 60.92, 61.14), 1.7), al = lerp(0.03, PI / 2, kb), ZH = lerp(0.6, 0.433, kb), D2 = TABLA.D / 2, yb = 1.496 + D2 * sin(al) + TABLA.E / 2 * abs(cos(al)), zb = ZH - D2 * cos(al), ya = JYW, B0 = W3('gimnasio', JU[0], 0.06, JU[2]);
+        const g = TABLA.pon(B0.clone().add(V(0.07 + zb * sin(ya), yb - 0.06, zb * cos(ya))), { estado: 'remendada', ry: ya, rx: al, vib: t > 61.14 ? 0.8 * Math.exp(-(t - 61.14) / 0.06) : 0 });
+        GIM.JUEZ.rotation.y = JYW; C.grulla.banderas && C.grulla.banderas(null); C.grulla.conTabla && C.grulla.conTabla(null);
+        bicho(C.grulla, B0, JYW, { asiento: 1.15, pose: 'jueza', pose2: 'planta', k, lado: 'D', expr: 'respeto', expr2: 'yesto', ke: ve, ...(t < 60.98 ? { miraA: Pg.toArray(), quieta: 1 } : { mira: [0, 0] }), cabeza: [0.05 * ve, lerp(lerp(-0.5, 0.75, u), 0.1, es(t, 60.94, 61.08)), 0.16 * ve], copete: 0.4 + 0.6 * ve, pico: 0.35 * sin(PI * u01(t, 61.2, 61.36)) });
+        boom(t, 'toc', 0.865, 0.43, 82, 61.14, 0.27, { rot: 0.1 }); puff(t, B0.clone().add(V(0.35, 1.47, 0.6)), 61.14, { n: 5, r: 0.14, s: 0.09, dur: 0.24, op: 0.5, col: '#fff2d4' });
+        c.key(g);
+      },
+    };
+
+    // ---------------------------------------------------------------- KID: round and round after the loose end of his belt; every turn is years: white, green, brown (and he is 63), black. The knot, from behind
+    const VU = [[61.58, 62.06, 1], [62.05, 62.66, 1], [62.74, 63.12, 0.5], [63.36, 63.64, 1.12]], giro = (t) => VU.reduce((a, [x, y, n]) => a + n * TAU * smooth(u01(t, x, y)), -0.75), vel = (t) => clamp01((giro(t + 0.02) - giro(t - 0.02)) / 0.04 / 16);
+    const CK = (u) => cara(C.chico, 'gimnasio', 0, -1.2, { cara: 0.145, az: lerp(-0.35, 0.35, u), sy: 0.26 });
+    shots.kid = {
+      set: 'gimnasio', cam: cam((c) => CK(smooth(u01(c.t, 61.42, 64.23)) * 0.5 + 0.5 * c.u)), hand: 'calm', cap: 0.72, smooth: false, gimnasio: (t) => ({ epoca: u01(t, 61.55, 63.6), marcador: ['', ''], marcadorEn: false, micro: false }),
+      act(c) {
+        const t = c.t, X = C.chico; for (const q of [61.6, 62.05, 62.75, 63.4]) c.mark('vuelta', q); c.mark('nudo2', 63.84);
+        const mayor = t >= 62.95, n = u01(t, 63.62, 63.86), a = es(t, 61.42, 61.6); X.baseLook = mayor ? 'c63' : 'base';
+        const col = t < 61.82 ? 'blanco' : t < 62.36 ? 'verde' : t < 63.5 ? 'marron' : 'negro', nud = t >= 63.64;
+        pide(X, { cinturon: col, gira: { v: 0.25 + 0.75 * vel(t), suelto: 1 }, nudo: { k: n < 0.62 ? 0.3 * n / 0.62 : lerp(0.3, 1, Math.pow((n - 0.62) / 0.38, 0.6)) }, nudoK: nud ? 1 : 0.5, ...(nud ? { latigo: 1 - u01(t, 63.84, 64.1), salta: 0.7 * sin(PI * u01(t, 63.84, 64.04)) } : {}) });
+        guy(X, t, 'gimnasio', 0.05 * sin(giro(t)), -1.2 + 0.05 * cos(giro(t)), { yaw: giro(t) - (nud ? 0.0 : 0), pose: nud ? 'nudo' : 'gira', expr: [[61, 'lio'], [63.6, 'concentrado']], y: 0.035 * abs(sin(giro(t) * 1.5)) * vel(t), look: nud ? [0, 0.3] : [0.7, 0.5] });
+      },
+    };
+
+    // ---------------------------------------------------------------- AGE: he turns round: the same eyes... with grey temples. The scoreboard of the tournament counts years: 6, 3. A hop of joy; the kidneys
+    shots.age = {
+      set: 'gimnasio', cam: cam((c) => cara(C.chico, 'gimnasio', 0, -1.2, { cara: lerp(0.275, 0.25, es(c.t, 64.24, 65.4)), el: -0.16, az: -0.12, sx: 0.42, sy: 0.4 })), hand: 'calm', cap: 0.72, gimnasio: { epoca: 1, marcador: ['', ''], marcadorEn: [1.12, 3.4, -5.2, 0, 0.8], micro: false },
+      act(c) {
+        const t = c.t, X = C.chico; c.mark('cara63', 64.4); c.mark('seis', 64.6); c.mark('tres', 65.29); c.mark('saltito', 65.5); c.mark('rinones', 65.97);
+        MARCADOR.cae('der', '6', 64.6, 0); MARCADOR.cae('der', '3', 65.29, 1);
+        const gi = smooth(u01(t, 64.11, 64.43)) + 0.05 * sin(PI * u01(t, 64.42, 64.62)), cz = es(t, 64.08, 64.28), sk = t < 65.62 ? u01(t, 65.4, 65.6) : 1 - u01(t, 65.64, 65.8), r = back(u01(t, 65.8, 65.96), 1.3), mira = es(t, 64.56, 64.68) * (1 - es(t, 65.36, 65.46));
+        X.baseLook = 'c63'; pide(X, { cinturon: 'negro', saltito: { k: sk, salto: 0.24 }, nudoK: 1 });
+        const salta = t >= 65.38 && t < 65.8;
+        guy(X, t, 'gimnasio', 0, -1.2, { life: { blink: false }, yaw: PI * (1 - gi) + 0.02, headYaw: -1.1 * (cz - gi) + 0.34 * mira, headPitch: 0.07 * (1 - mira) - 0.12 * mira, pose: t < 65.38 ? 'idle' : salta ? 'saltito' : 'rinones', from: t >= 65.8 ? 'saltito' : 'idle', k: t < 65.38 ? 1 : salta ? es(t, 65.38, 65.46) : r, expr: [[64, 'embobado'], [64.62, 'oh'], [65.36, 'risa'], [65.8, 'rinones']], look: [0.9 * mira, 0.12 - 0.72 * mira], ...(t < 65.4 ? {} : { at: 'cam' }), ...(t < 64.52 ? { blink: 0 } : {}), mouth: t < 65.36 ? 0.25 * sin(PI * u01(t, 65.29, 65.5)) : t < 65.8 ? 0.6 : 0.35 });
+      },
+    };
+  }
+  // ================================================================================================ BLOCK D · 3: old~ 66.32 (51 - 63) and old·2 67.83 (the beach: the frame of 0.00). c.mark('end') 68.5
+  {
+    const FIJO = { hand: 'locked', vary: false, carry: false }, back = (u, s = 1.6) => { u = clamp01(u) - 1; return u * u * ((s + 1) * u + s) + 1; }, pide = (x, o) => { if (x && x.pide) x.pide(o); };
+    const DOS3 = { set: 'gimnasio', x: 0, z: -0.6, corte: 'rodilla' }, TC = 67.83, END = 68.5, FA = 70.22, eF = (K) => K.map(([a, n]) => [a - FA, n]); // his clock in the loop is RIMA.fase(t): the keys of the expression too
+    const alza = (K, h) => ({ ...K, pos: K.pos.clone().add(V(0, h, 0)), look: K.look.clone().add(V(0, h, 0)) }); // a hand higher: his hair stays clear of the chip
+    // her road in old·2 (metres to the right of her place in the loop): out of the frame to have room for the leg; back, very pleased; out for a new plank; in with it; home
+    const camino = (t) => { const [x0, , z0] = RIMA.grulla, f = es(t, 67.9, 68.08) * (1 - es(t, 68.68, 68.92)), w = es(t, 69.05, 69.18) * (1 - es(t, 69.52, 69.9)), E = 0.44 + 1.0 * (1 - outq(u01(t, 69.17, 69.46), 2)), o = es(t, 68.8, 68.92) * (1 - w); return { x: lerp(lerp(x0 - 0.13 * o * (t < 69.3 ? 1 : 0), 1.62, f), E + 0.42, w) + 0.3 * sin(PI * u01(t, 69.5, 69.88)), z: lerp(lerp(z0, 0.12, f), 0.0, w), yaw: lerp(lerp(-0.9, -0.42, f), -0.95, w), f, w, E }; };
+    shots.old = {
+      set: (c) => (c.t < TC ? 'gimnasio' : 'playa'), cam: cortes((c) => (c.t < TC ? alza(sinTilde(EN_DOS(C.tu, C.chico, DOS3), c.t, 66.32), 0.075) : RIMA.golpe(c.t)), TC), ...FIJO, cap: 0.72, smooth: false,
+      gimnasio: { epoca: 1, marcador: ['', '63'], marcadorEn: [0, 3.07, -3.2, 0, 0.75], micro: false },
+      act(c) {
+        const t = c.t; c.mark('cincuentayuno', 66.48); c.mark('guason', 66.95); c.mark('estira', 68.15); c.mark('end', END); c.mark('posa', 68.86); c.mark('orgullo', 69.02); c.mark('toc3', 69.46); c.mark('suspira2', 69.62);
+        if (t < TC) {
+          MARCADOR.cae('izq', '51', 66.48); const [[xa, za], [xb, zb]] = EN_DOS.sitio(C.tu, C.chico, DOS3), g = es(t, 66.93, 67.08), m = Math.pow(u01(t, 67.5, 67.87), 1.6);
+          pide(C.tu, { papel: 1, golpe: { k: 0, tabla: false, bloques: false }, ceja: g * (0.6 + 0.4 * sin(t * 9)) });
+          guy(C.tu, t, 'gimnasio', xa, za, { yaw: lerp(0.85, 0.4, es(t, 66.95, 67.2)), pose: 'golpe', from: 'igual', k: m, expr: [[66, 'maestro'], [66.94, 'guason']], headYaw: -0.4 * g, headPitch: -0.06 * (1 - g), ...(t > 66.96 ? { at: 'cam' } : { at: C.chico }) });
+          const cr = back(u01(t, 66.56, 66.76)); pide(C.chico, { cinturon: 'negro', pesaje: { crece: cr } }); C.chico.baseLook = 'c63';
+          guy(C.chico, t, 'gimnasio', xb, zb, { yaw: -0.8, pose: 'pesaje', expr: [[66, 'reto'], [66.56, 'orgullo'], [67.2, 'oh']], at: C.tu, headPitch: 0.05 });
+        } else {
+          const P0 = W3('playa', ...RIMA.tabla), po = u01(t, 68.0, 68.44), tie = es(t, 68.05, 68.2) * (1 - es(t, 68.5, 68.56)), G = camino(t), root = W3('playa', G.x, 0, G.z);
+          const aE = es(t, 68.86, 68.98) * (1 - es(t, 69.36, 69.46)), ab = es(t, 68.58, 68.68) * (1 - es(t, 68.86, 68.96)) + es(t, 69.36, 69.46) * (1 - es(t, 69.62, 69.74)), viv = es(t, 68.56, 68.62) * (1 - es(t, 69.68, 69.8)), sus = sin(PI * u01(t, 69.5, 69.86));
+          RIMA.golpePose(c, { k: 0.22 * (1 - es(t, TC, TC + 0.12)), tiembla: tie * 0.6 * po, expr: eF([[60, 'maestro'], [68.6, 'sorpresa'], [69.02, 'deadpan'], [69.74, 'maestro']]), guy: { ...(viv > 0.02 ? { at: null } : {}), look: [0.8 * aE, 0.85 * ab - 0.15 * aE], headPitch: 0.17 * ab + 0.05 * sus - 0.03 * po * tie, headYaw: 0.34 * aE, mouth: t > 68.55 && t < 69 ? 0.2 : 0 } });
+          if (t < END) TABLA.pon(P0, { estado: 'remendada' }); else if (t < 69.17) TABLA.pon(P0, { estado: 'partida', k: u01(t, END, 68.98) });
+          if (t >= 69.12) TABLA.pon(V(P0.x + G.E - 0.44, P0.y + 0.02 * (1 - es(t, 69.4, 69.46)), P0.z), { vib: t > 69.46 ? 0.4 * Math.exp(-(t - 69.46) / 0.05) : 0 });
+          // ¡CRAC!: dust, two sparks at the toe and a jolt; and the small thud of the new one
+          c.hit(END, 0.7); boom(t, 'crac', 0.53, 0.165, 124, END, 0.44, { rot: -0.09 }); burst(t, P0.clone().add(V(0, 0.03, 0.06)), END, ['paja'], { n: 10, v: 1.3, vy: 1.3, g: 7, s: 0.075, dur: 0.7, cols: ['#f3d9a4', '#e2b878', '#fff0cf'] }); puff(t, P0.clone().add(V(0, 0.02, 0.1)), END, { n: 7, r: 0.2, s: 0.13, dur: 0.36, op: 0.7, col: '#fff2d4' }); chispa(t, P0.clone().add(V(0.12, 0.05, 0.12)), END, { n: 6, r: 0.2, s: 0.08, dur: 0.24 });
+          puff(t, P0.clone().add(V(0.3, 0, 0.12)), 69.46, { n: 5, r: 0.12, s: 0.08, dur: 0.24, op: 0.5, col: '#fff2d4' });
+          const k = (t < 68.04 ? 0.5 * es(t, 67.92, 68.04) : lerp(0.5, 1, smooth(u01(t, 68.04, 68.47)))) * (1 - es(t, 68.64, 68.84)), dd = [P0.x + 0.12, P0.y + TABLA.E / 2 + 0.1 * (1 - es(t, 68.42, END)), P0.z + 0.03], quieto = clamp01(1 - G.f - G.w);
+          bicho(C.grulla, root, G.yaw, { pose: 'reojo', t: RIMA.fase(t), quieta: 1, miraA: (G.w > 0.5 ? P0 : headW(C.tu)).toArray(), cuello: [0, -0.35 * quieto, 0.05 * quieto], ...(G.w < 0.01 ? { pose2: 'dedo', k, lado: 'D', dedo: dd } : { pose2: 'trae', k: G.w, punta: [P0.x + G.E - 0.15, P0.y + TABLA.E / 2 + 0.01, P0.z - 0.02] }), pico: 0.28 * sin(PI * u01(t, 68.98, 69.16)), expr: 'juicio', expr2: 'orgullo', ke: es(t, 68.8, 68.98) * (1 - es(t, 69.55, 69.75)) });
+        }
+      },
+    };
+  }
   // ================================================================ THE END (it closes build()): tags, cards that come in late, the reset of every frame, the story
   // TAGS.id = { shots: ['gym'], t0, t1, at: (t, c) => Vector3 (its bottom centre is pinned there), html, cls: '' amber | 'w' white | 'pet' petrol | 'mos' mustard, x0, x1 (0.2 .. 0.8), minY, maxY (0.12 .. 0.5), rot (degrees) }. ONE per shot
   TAGS.gym ||= { shots: ['gym'], t0: 12.7, t1: 14.2, at: () => (C.doble.root.visible ? headW(C.doble).add(V(0.1, 0.62, 0)) : W3('gimnasio', 0, 2.6, 0)), html: 'EL DOBLE DE MIYAGI', cls: 'pet', rot: -2, x0: 0.5, x1: 0.68, minY: 0.12, maxY: 0.3 };
