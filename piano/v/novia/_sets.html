@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body><script type="module">
+import {setup, setCam, makeLabeler, driver, THREE, M} from '/lib/lib.js'; import * as S from './sets.js'; import {texReady} from '/lib/assets.js';
+const ctx = await setup({look: 'palo'}), {scene, camera, sun, hemi} = ctx, rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+const F = S.makeFlat(scene), R = S.makeRoom(scene), W = S.makeShop(scene), K = S.makeLock(scene), so = S.makeSofa(F), ar = S.makeArmchair(F), la = S.makeLamp(F), ru = S.makeRug(F), ta = S.makeTable(F), ch = S.makeChair(F, '#ff7ab8'), sa = S.makeSalon(F), ph = S.makePhone(F); await texReady();
+so.position.set(-.3, 0, -1.5); ar.position.set(1.25, 0, -1.45); la.position.set(-1.6, 0, -1.9); ru.position.set(-.1, .012, -.4); ta.position.set(4.1, 0, 0.1); ch.position.set(3.5, 0, -.6); sa.position.set(3.3, 0, 0); ph.set([.75, 1.85, -2.33], .8, {lab: 'PISO 3', t: 1, sp: 1});
+const only = q => [F, R, W, K].forEach(o => o.visible = o === q), L = (s, sc, h, hc, gc, r, rc, e) => { sun.intensity = s; sun.color.set(sc); hemi.intensity = h; hemi.color.set(hc); hemi.groundColor.set(gc); rim.intensity = r; rim.color.set(rc); scene.environmentIntensity = e; };
+const sunAt = (p, r, d) => { const l = Math.hypot(...d); sun.target.position.set(...p); sun.position.set(p[0] + d[0], p[1] + d[1], p[2] + d[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: .1, far: l + r * 3}); sun.shadow.camera.updateProjectionMatrix(); };
+const day = () => { only(F); L(3.4, '#ffe2b8', .85, '#cfd8ff', '#c07a4c', .9, '#ffe2b0', .32); };
+const T = [
+ () => { day(); F.sky(.1); F.time('09:00'); la.on(.2); ta.visible = ch.visible = sa.visible = false; sunAt([0, 1, -1], 3.4, [2, 3.4, 4.6]); setCam(camera, [0, 1.45, 4.6], [0, 1.35, -1]); },
+ () => { day(); F.sky(1); F.time('21:00'); la.on(1); sunAt([0, 1, -1], 3.4, [2, 3.4, 4.6]); setCam(camera, [1.6, 1.5, 5.6], [1.6, 1.35, -1]); },
+ () => { day(); ta.visible = ch.visible = true; ta.show(['pm', 'pg', 'bread', 'jug']); sunAt([4.4, 1, -1], 3.4, [-2, 3.4, 4.6]); setCam(camera, [4.4, 1.55, 4.6], [4.4, 1.35, -1]); },
+ () => { day(); ta.visible = ch.visible = false; sa.visible = true; F.fdoor.rotation.y = -1.9; F.inside.visible = true; sunAt([4.4, 1, -1], 3.4, [-2, 3.4, 4.6]); setCam(camera, [5.2, 1.7, 1.9], [5.2, 1.6, -2]); },
+ () => { only(R); L(1.8, '#ffd8f0', .8, '#9a8cff', '#5a3a7a', .6, '#ff8ae0', .3); sunAt([0, 1, -1], 3, [1, 3, 4.6]); R.cover(0); R.open(0); setCam(camera, [0, 1.8, 3.6], [0, 1.2, -1.6]); },
+ () => { only(R); R.cover(1, {lump: 1}); R.open(.7); setCam(camera, [-.5, 3.4, 1.4], [-.5, .6, -1.5]); },
+ () => { only(W); L(2.4, '#fff2d8', .8, '#c8ffa8', '#4a5a4a', 1.2, '#a8ff5a', .3); sunAt([0, 1, -.6], 3, [-1.6, 3, 4.6]); W.spin(.3, 0); setCam(camera, [0, 1.6, 4.3], [0, 1.5, -.6]); },
+ () => { W.spin(.3, 1); },
+ () => { only(K); L(3, '#fff0d0', .7, '#bcd0ff', '#5a4a3a', 1.2, '#ffe0a0', .5); sunAt([0, 0, 0], 2.4, [-1.6, 2.6, 4]); K.set(-.55); setCam(camera, [0, .1, 3.4], [0, 0, 0]); }];
+window.renderAt = driver(ctx, {END: 99, TOTAL: 99, caption: () => {}, labeler: makeLabeler(camera), draw: t => T[Math.floor(t)](t)}); window.__TOTAL = 99; window.__ready = true;
+</script></body></html>
