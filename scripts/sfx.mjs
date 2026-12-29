@@ -330,6 +330,20 @@ export const SFX = {
   truckhorn: ['One single blast of a big American truck air horn, two loud brassy chords together, close, outdoors on an open road, no music', 1.0],
   thundersheet: ['A theatre thunder sheet: a big thin hanging steel plate shaken once by hand, a wobbling metallic rolling boom that dies away, indoor stage, dry, no music', 1.8],
   cardfold: ['A tall corrugated cardboard stage wall collapsing straight down on itself like an accordion: a fast series of crunchy cardboard folds one after another ending in a soft flop on the floor, close, dry, no music', 1.0],
+  // karate (1984): one board and three blows, a crane who is the judge of everything, a rubber bald cap, a foam belly, a nut, four old men who
+  // are not going to laugh... and then a station, a fence in the desert and a thousand paper cranes. Nothing from any film, its music or sounds.
+  boardhand: ['The edge of a bare hand hitting a thick solid pine board resting on two wooden blocks: one hard flat wooden smack, the board does not break and keeps vibrating with a quick trembling woody buzz that slowly dies away, very close and dry, comic, no voices, no music', 1.8],
+  boardkick: ['One dry pine board snapped clean in half by a single sharp kick: one explosive bright wooden crack with a few splinters flying, very close and dry, no voices, no music', 0.9],
+  boardtap: ['A thin old wooden board giving up at the lightest touch: one tiny tap, a small ridiculous crisp snap, and two halves of wood falling on soft sand, very close and dry, comic, no voices, no music', 1.2],
+  cranevoice: ['A big haughty crane bird with a comic personality, three separate short sounds with a pause between each: first a dry throaty clearing-the-throat croak, then an offended scandalized rattling squawk, then a smug low purring chuckle, close and dry, no other birds, no music', 3.0],
+  baldcap: ['A thick rubber bald cap stretched longer and longer with a rising creaking squeaky rubber sound, then suddenly let go and slapping onto a head with one loud wet elastic smack, very close and dry, comic, no voices, no music', 1.4],
+  foambelly: ['A long strip of velcro torn open in one single fast yank, loud and ripping, then half a second later one soft fat foam cushion landing on a lap with a dull floppy plop, very close and dry, comic, no voices, no music', 1.4],
+  beltsnap: ['A stiff thick cotton martial arts belt pulled tight in one sharp tug: a short cloth whoosh and one hard crisp fabric snap like a whip crack, very close and dry, no voices, no music', 0.6],
+  nutcrack: ['A walnut crushed inside one enormous fist: one loud crunchy shell crack and a few bits of shell dropping on a tablecloth, extremely close and dry, quiet room, no voices, no music', 0.8],
+  vetlaugh: ['Four tough old men sitting at a table in a silent club: one of them tries to hold it in with a closed-mouth rumble, then explodes in a huge deep belly laugh, and the other three burst out laughing one after another, wheezing and hooting, hands slapping the table, warm and contagious, no words, no music', 3.0],
+  steamstation: ['A steam locomotive standing still at a small quiet railway station at dawn in the 1940s: slow soft steam hissing and breathing, a drip of water, distant footsteps on wet stone, lonely, no whistle, no voices, no music', 4.0],
+  wirewind: ['Lonely desert wind whistling softly through a barbed wire fence, thin taut wires humming, and the rope of a tall flagpole slowly tapping against its metal pole, empty and sad, no birds, no voices, no music', 5.0],
+  paperflock: ['Hundreds of small folded paper birds taking off all together and flying up into the sky: a soft dense fluttering of thin paper wings that starts near, swells and drifts away upwards, delicate and beautiful, outdoors, no real birds, no voices, no music', 3.0],
   // instrument one-shots for the music
   kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
   clap: ['Single snappy hand clap one shot, dry', 0.5],
