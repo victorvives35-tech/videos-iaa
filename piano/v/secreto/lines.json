@@ -1,0 +1,62 @@
+[
+ {
+  "v": "lqp",
+  "text": "Le cuentas un secreto a tu amiga en mitad de clase, y el profe te suelta:",
+  "at": 0.05
+ },
+ {
+  "v": "GojDwihhnL1f7RrBuXsJ",
+  "text": "[sarcastic, slow, smug teacher] ¿Nos lo cuentas a todos, y así nos reímos?"
+ },
+ {
+  "v": "lqp",
+  "text": "Lo más recomendable es decir:"
+ },
+ {
+  "v": "yiWEefwu5z3DQCM79clN",
+  "text": "[innocent, tiny voice] ¡Nada, nada!"
+ },
+ {
+  "v": "lqp",
+  "text": "Y no subirte a la mesa, coger un megáfono, y conectar en directo con la Estación Espacial."
+ },
+ {
+  "v": "lqp",
+  "text": "Porque el récord de gritar lo tuvo treinta y dos años una profesora: ciento veintiún decibelios, como un avión despegando. ¿Y qué gritó?"
+ },
+ {
+  "v": "dubKHhgsG7CuDP2q9AE9",
+  "text": "[angry teacher, shouting very loud] ¡SILENCIO!",
+  "trim_db": 5
+ },
+ {
+  "v": "lqp",
+  "text": "Así que ahora tienes al planeta entero callado, esperando tu secreto:"
+ },
+ {
+  "v": "yiWEefwu5z3DQCM79clN",
+  "text": "[embarrassed, matter of fact] Que lleva la bragueta abierta."
+ },
+ {
+  "v": "wnKyx1zkUEUnfURKiuaP",
+  "text": "[deadpan, professional] Se ve desde aquí.",
+  "af": "highpass=f=300,lowpass=f=3600"
+ },
+ {
+  "v": "lqp",
+  "text": "Lo más probable es que te quedes sin recreo, y él, sin cremallera."
+ },
+ {
+  "v": "wnKyx1zkUEUnfURKiuaP",
+  "text": "[deadpan, professional, clear] Jiúston, tenemos una cremallera.",
+  "af": "highpass=f=300,lowpass=f=3600"
+ },
+ {
+  "v": "GojDwihhnL1f7RrBuXsJ",
+  "text": "[annoyed, dignified] ¿Y ahora, de qué os reís?"
+ },
+ {
+  "v": "yiWEefwu5z3DQCM79clN",
+  "text": "[innocent, holding back a laugh] Nada, nada."
+ }
+]

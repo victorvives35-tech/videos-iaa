@@ -21,7 +21,7 @@ for i, l in enumerate(lines):
     l = {**SETTINGS.get(l['v'], {}), **l}; vid = VOICES.get(l['v'], l['v']); st = l.get('stability', 0.3); model = l.get('model', MODEL.get(l['v'], 'eleven_v3')); v3 = model == 'eleven_v3'
     mk = '' if v3 else f'|{model}' + (f"|{l['style']}|{l['speed']}" if l['v'] in SETTINGS else '')
     key = hashlib.md5(f"{vid}|{l['text']}|{st}|{l.get('take', 0)}{mk}".encode()).hexdigest()[:12]; f = f'{D}/vo/{key}'
-    af = ['-af', EQ[l['v']]] if l['v'] in EQ else []
+    af = [q for q in (EQ.get(l['v']), l.get('af')) if q]; af = ['-af', ','.join(af)] if af else []   # voice EQ + the line's own filter (phone, radio)
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f + '.mp3', *af, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
     a = json.load(open(f + '.json', encoding='utf8')); words, c, tag = [], '', 0
     for ch, t0, t1 in zip(a['characters'] + [' '], a['character_start_times_seconds'] + [99], a['character_end_times_seconds'] + [99]):

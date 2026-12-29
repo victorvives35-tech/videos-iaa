@@ -1,0 +1,128 @@
+[
+ {
+  "i": 0,
+  "v": "lqp",
+  "text": "Le cuentas un secreto a tu amiga en mitad de clase, y el profe te suelta:",
+  "t0": 0.04,
+  "t1": 3.73,
+  "w0": 0,
+  "w1": 15
+ },
+ {
+  "i": 1,
+  "v": "GojDwihhnL1f7RrBuXsJ",
+  "text": "[sarcastic, slow, smug teacher] ¿Nos lo cuentas a todos, y así nos reímos?",
+  "t0": 3.896,
+  "t1": 6.416,
+  "w0": 16,
+  "w1": 24
+ },
+ {
+  "i": 2,
+  "v": "lqp",
+  "text": "Lo más recomendable es decir:",
+  "t0": 6.719,
+  "t1": 8.169,
+  "w0": 25,
+  "w1": 29
+ },
+ {
+  "i": 3,
+  "v": "yiWEefwu5z3DQCM79clN",
+  "text": "[innocent, tiny voice] ¡Nada, nada!",
+  "t0": 8.332,
+  "t1": 9.777,
+  "w0": 30,
+  "w1": 31
+ },
+ {
+  "i": 4,
+  "v": "lqp",
+  "text": "Y no subirte a la mesa, coger un megáfono, y conectar en directo con la Estación Espacial.",
+  "t0": 10.028,
+  "t1": 14.686,
+  "w0": 32,
+  "w1": 48
+ },
+ {
+  "i": 5,
+  "v": "lqp",
+  "text": "Porque el récord de gritar lo tuvo treinta y dos años una profesora: ciento veintiún decibelios, como un avión despegando. ¿Y qué gritó?",
+  "t0": 14.899,
+  "t1": 22.027,
+  "w0": 49,
+  "w1": 71
+ },
+ {
+  "i": 6,
+  "v": "dubKHhgsG7CuDP2q9AE9",
+  "text": "[angry teacher, shouting very loud] ¡SILENCIO!",
+  "t0": 22.278,
+  "t1": 23.248,
+  "w0": 72,
+  "w1": 72
+ },
+ {
+  "i": 7,
+  "v": "lqp",
+  "text": "Así que ahora tienes al planeta entero callado, esperando tu secreto:",
+  "t0": 23.621,
+  "t1": 26.856,
+  "w0": 73,
+  "w1": 83
+ },
+ {
+  "i": 8,
+  "v": "yiWEefwu5z3DQCM79clN",
+  "text": "[embarrassed, matter of fact] Que lleva la bragueta abierta.",
+  "t0": 27.169,
+  "t1": 28.959,
+  "w0": 84,
+  "w1": 88
+ },
+ {
+  "i": 9,
+  "v": "wnKyx1zkUEUnfURKiuaP",
+  "text": "[deadpan, professional] Se ve desde aquí.",
+  "t0": 29.222,
+  "t1": 30.222,
+  "w0": 89,
+  "w1": 92
+ },
+ {
+  "i": 10,
+  "v": "lqp",
+  "text": "Lo más probable es que te quedes sin recreo, y él, sin cremallera.",
+  "t0": 30.478,
+  "t1": 33.826,
+  "w0": 93,
+  "w1": 105
+ },
+ {
+  "i": 11,
+  "v": "wnKyx1zkUEUnfURKiuaP",
+  "text": "[deadpan, professional, clear] Houston, tenemos una cremallera.",
+  "t0": 34.087,
+  "t1": 35.842,
+  "w0": 106,
+  "w1": 109
+ },
+ {
+  "i": 12,
+  "v": "GojDwihhnL1f7RrBuXsJ",
+  "text": "[annoyed, dignified] ¿Y ahora, de qué os reís?",
+  "t0": 36.152,
+  "t1": 38.045,
+  "w0": 110,
+  "w1": 115
+ },
+ {
+  "i": 13,
+  "v": "yiWEefwu5z3DQCM79clN",
+  "text": "[innocent, holding back a laugh] Nada, nada.",
+  "t0": 38.386,
+  "t1": 39.416,
+  "w0": 116,
+  "w1": 117
+ }
+]
