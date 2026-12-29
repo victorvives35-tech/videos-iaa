@@ -16,6 +16,7 @@
 //        pose.bodyW / bodyT change the body width while it plays, pose.midL / midR = explicit elbow and legL / legR = explicit knee (no IK: hands and feet are used as given), face.under(g, {fx, fy}) paints on the skin under the eyes and mouth
 //   since #183: eyes: 'lids' = big eye with a continuous upper lid (lid / lidL / lidR: 0 open .. 1 shut, low: lower lid 0..1) for slow looks, twitches and suspicion; pup: pupil size (1 = normal) for the big eyes;
 //        cheeks: 0..1 or [L, R] (stuffed cheeks), mouth 'stuffed' and 'creepy' (open = width of the smile), glassesR: tilt of the glasses, glassesX; pose.hair: other hair for this frame (wet, blown); pose.holdL / holdR(g, angle): draw at the hand, e.g. HANDS.thumb({s: 1, halo: 10}) (halo: white edge in px, for hands over something dark)
+//   since #187: face.skin / face.shade = colour of the whole head for this frame (blushing, holding the breath); A.paint(g, pose, face, t) draws the person into any 2D canvas
 //   since #186: sleeve.deco / trouser.deco(g, a, mid, b, q) paints a pattern on the cloth tube (a = shoulder / hip, b = hand / foot)
 //   since #185: pose.sleeve / pose.trouser = {c: colour, to: 0..2 (1 = elbow / knee, 2 = hand / foot), w: width, rim: colour of a thin light edge}: a cloth tube with an ink outline over the stick limbs (robes, jumpsuits)
 import {THREE, clamp, lerp} from '/lib/lib.js';
@@ -147,7 +148,7 @@ export function makePalo(ctx, o = {}) {
     const arms = () => { if (P.frontL !== false) arm('L'); if (P.frontR !== false) arm('R'); }; if (!P.overHead) arms();
     // head
     const ck = Array.isArray(F?.cheeks) ? F.cheeks : [F?.cheeks || 0, F?.cheeks || 0], headP = () => { g.beginPath(); if (!(ck[0] || ck[1])) { g.ellipse(0, 0, 0.40, 0.385, 0, 0, TAU); return; } for (let i = 0; i <= 72; i++) { const a = i / 72 * TAU, c = Math.cos(a), n = Math.sin(a), b = c < 0 ? ck[0] : ck[1], q = Math.exp(-Math.pow((Math.atan2(n, Math.abs(c)) + 0.42) / 0.42, 2)) * b * 0.17; g.lineTo(c * (0.40 + q), n * (0.385 + q * 0.5)); } g.closePath(); };
-    g.save(); headT(); headP(); if (shadowOnly) { g.fillStyle = INK; g.fill(); } else { const gr = g.createRadialGradient(-0.13, 0.12, 0.08, 0, 0, 0.44); gr.addColorStop(0, skin); gr.addColorStop(0.62, skin); gr.addColorStop(1, shadeC); g.fillStyle = gr; g.fill(); }
+    g.save(); headT(); headP(); if (shadowOnly) { g.fillStyle = INK; g.fill(); } else { const gr = g.createRadialGradient(-0.13, 0.12, 0.08, 0, 0, 0.44); const sk = F?.skin || skin; gr.addColorStop(0, sk); gr.addColorStop(0.62, sk); gr.addColorStop(1, F?.shade || (F?.skin ? tint(F.skin, -0.3) : shadeC)); g.fillStyle = gr; g.fill(); }
     g.strokeStyle = INK; g.lineWidth = lwo; g.stroke();
     if (!shadowOnly) { const f = F || {}, fx = hs * 0.15, fy = (H.nod || 0) * 0.11 - 0.035, sp = 0.135 * (1 - Math.abs(hs) * 0.14), bk = t * 0.31 + (o.seed || 0) * 0.37, blink = f.blink !== false && !f.eyes?.match?.(/happy|closed|flat|squint|heart|star/) && (bk % 1) < 0.035, es = f.eyeS ?? 1, look = f.look || [hs * 0.6, 0];
       g.save(); g.beginPath(); g.ellipse(0, 0, 0.385, 0.37, 0, 0, TAU); g.clip();
@@ -188,6 +189,8 @@ export function makePalo(ctx, o = {}) {
       mat.color.set(color).multiplyScalar(bright * 1.5);   // 1.5: ACES would turn paper white into light grey
       if (shadow) { draw(S, 270, 287, BOX, pose, face, t, true); const d = _p.subVectors(sun.position, sun.target.position), ya = Math.atan2(d.x, d.z), rel = Math.cos(ya - yaw) < 0 ? ya + Math.PI : ya; shq.position.set((BOX.x0 + BOX.x1) / 2 * s, (BOX.y0 + BOX.y1) / 2 * s, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rel).add(_p.set(...at)); shq.rotation.set(0, rel, 0); shq.scale.setScalar(s); shq.updateMatrixWorld(true); }
       return this; },
+    // since #187: draws this person into any 2D canvas (local units, y up): crowds in one cut-out, screens, posters
+    paint(g, pose = {}, face = {}, t = 0) { body(g, pose, face, t, false); },
     // world position of a local point (hand, head...) of the last show(): props, camera targets
     world(x, y, z = 0) { return new THREE.Vector3(x, y, z).applyMatrix4(root.matrixWorld); },
   };
