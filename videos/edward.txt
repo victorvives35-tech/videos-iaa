@@ -1,0 +1,49 @@
+# «Crepúsculo» (Twilight, Catherine Hardwicke, 2008, y la saga): el que hizo de Edward era «demasiado feo» para los jefes... y acaba siendo Batman, James Bond y, según un
+# cirujano, el hombre más guapo del mundo. Tú eres Robert Pattinson. Ni la voz ni las tarjetas dicen nombres de actores: solo su papel. Los nombres reales van aquí y en la
+# descripción. Elegida entre siete películas (Wolverine, Rápidos y Furiosos, El Grinch, Star Wars por Obi-Wan y por Yoda...). Pone el jurado: 19.000-24.000 vistas.
+# Datos (Wikipedia, entera; lo demás, en extractos del buscador, 29/12/2026). Confianza entre paréntesis:
+# 1. «Feo» es palabra NUESTRA: burla contra los jefes, con cariño hacia él; nunca entre comillas ni en boca de nadie. La caricatura tiene que ser guapa o se pierde la paradoja.
+# 2. Los jefes preguntan a la directora si puede ponerlo guapo (muy alta): lo cuenta ella en Happy Sad Confused (nov. 2023); AV Club, Variety. Llamaron después de conocerlo.
+# 3. Las firmas (alta que hubo petición y que se la mandó su madre; media la cifra, que solo da él: MTV, 2008): no quitar «según tú». No consta cómo se la mandó.
+# 4. El otro Edward (muy alta): blog de la autora, julio de 2007, «losing my perfect Edward», «too old» a los 24 (Henry Cavill; Wikipedia, Edward Cullen; CinemaBlend). Edward nació
+#    en 1901. Ella no elegía el reparto y después celebró al elegido: no decir que rechazara al «tú». «El futuro Superman».
+# 5. Sonrisas y malas caras subrayadas (alta, relato suyo a Howard Stern, 25/7/2017): Refinery29, Uproxx. Los que subrayan son los productores.
+# 6. Los representantes y el ultimátum (alta, relato suyo): TheWrap, Gizmodo. «Sonríe» resume «haz lo contrario de lo que haces o te despiden hoy».
+# 7. «Soy Batman» (muy alta, existe el audio): comentarios del DVD de la tercera, Eclipse, grabados con la actriz de Bella; a la venta el 4/12/2010. AV Club, ComicBook, cuenta oficial.
+# 8. La urgencia familiar (alta, solo lo cuenta él: The Irish Times, agosto de 2020; NME, SlashFilm): el jefe es Christopher Nolan (Tenet). Fichaje: 31/5/2019. La de Batman la dirigió
+#    otro: no dibujar al jefe dándole el papel. «Al trabajo», no «al rodaje».
+# 9. «Bond, James Bond»... y aparece él (muy alta): primera película; CinemaBlend, Variety. Fichaje oficial, 16/11/2026 (Amazon MGM; CBC, ABC, TheWrap; visto el 29/12/2026): está elegido,
+#    aún no ha rodado: «te eligen», nunca «has hecho de». VOLVER A MIRARLO el 4/1, antes de subir.
+# 10. El más guapo (muy alta que se publicó, nula como ciencia): Julian De Silva, cirujano de Londres, febrero de 2020, lista solo de hombres: él 92,15 %; Henry Cavill, segundo, 91,64 %
+#    (CNN, Yahoo). No quitar «hombre», «2020» ni «según él».
+# FUERA: la prueba en casa de la directora, fármacos, citas sexuales, la subasta de besos, que «odia» Crepúsculo.
+# LO QUE NO SE RECREA: nada de Crepúsculo (piel que brilla, ojos dorados, coche plateado, bosque, prado, béisbol, manzana, comedor del instituto, música), ni de Superman, Batman
+# o James Bond (capas, máscaras, siluetas de murciélago con orejas, emblemas, rizo, esmoquin con pistola, cañón, música): solo se nombran. Reparto, decorados y planos: videos/edward.plan.md.
+@engine: story
+@story: edward
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.08
+@tempo: 1.1
+@stability: 0.45
+@style: 0.45
+@music: comedia
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+@motor: 3
+@alias: DVD=deuvedé
+
+{cam:hook}{card:title}En *Crepúsculo*,{pause:-0.35} *Edward*...{pause:-0.12} {cam:hookb}[surprised] ¡era demasiado *feo* para ser *Edward*!{pause:-0.2}
+{cam:face!}{card:name}Tú, que vas a ser *Edward*, {cam:meet}conoces a los *jefes*... {cam:call}y llaman a la *directora*: {cam:pretty}[whispers] «¿A este... lo puedes poner *guapo*?».{pause:-0.15}
+{cam:mum!}[mischievously] Tu *madre* te manda algo. ¿*Ánimos*? {cam:petition}No: *firmas* de fans... [surprised] ¡para *echarte*! {cam:count}{card:firmas}Según tú, ¡*setenta y cinco mil*!{pause:-0.15}
+{cam:author}La *autora* del libro soñaba con *otro* Edward: {cam:rival!}{card:rival}[excited] ¡el futuro *Superman*! {cam:aged}[deadpan] Pero con *veinticuatro* ya era demasiado *viejo*...{pause:-0.12} {cam:vampire}[mischievously] ¡para un vampiro de más de *cien* años!{pause:-0.15}
+{cam:sad}Haces un Edward tan *triste*... {cam:bosses}{card:jefes}que los jefes te subrayan en el libro cada *sonrisa*. {cam:frowns}[mischievously] ¿Y *tú*?{pause:-0.2} ¡Subrayas cada *mala cara*!{pause:-0.1}
+{cam:plane!}Tus representantes llegan en *avión*: {cam:ultimatum}[serious] «*Sonríe*...{pause:-0.1} o te *despiden* hoy».{pause:-0.1}
+{cam:smile}Sonríes... {cam:hit!}[excited] ¡y Crepúsculo *arrasa*! {cam:dvd}{card:dvd}Para el *DVD* de la tercera, te graban viéndola.{pause:-0.15} {cam:scare}Edward *asusta* a Bella... {cam:voice}y tú le cambias la frase: [deep voice] «Soy *Batman*».{pause:-0.1}
+{cam:excuse!}Nueve años después, *mientes* para faltar al trabajo: «Una urgencia *familiar*».{pause:-0.1} {cam:boss}{card:boss}Y tu jefe, que dirigió *tres* de Batman: {cam:caught}[mischievously] «Vas a la prueba de *Batman*, ¿no?».{pause:-0.15} {cam:go}Vas... {cam:hero!}[surprised] ¡y acabas siendo *Batman*!{pause:-0.1}
+{cam:weird~}[whispers] ¿Lo más *raro*? {cam:cinema}En la *primera* Crepúsculo, un chico dice{pause:-0.15} «Bond, *James Bond*»... {cam:appear}[surprised] ¡y justo apareces *tú*! {cam:years}*Dieciocho* años después, te eligen para ser...{pause:-0.25} {cam:bond!}{card:bond}[excited] ¡*James Bond*!{pause:-0.1}
+{cam:ugly}[mischievously] ¿Y lo de *feo*? {cam:surgeon}{card:doc}En 2020, un cirujano *mide* caras de famosos.{pause:-0.1} {cam:rank}Según él, el hombre más *guapo* del mundo... {cam:winner!}[surprised] ¡eres *tú*! {cam:second~}[mischievously] ¿Y el *segundo*? ¡El *Superman* que quería la autora!
