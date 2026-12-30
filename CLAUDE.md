@@ -108,7 +108,8 @@ también como capítulo de un vídeo largo.
 - **Los nombres se entienden solos** (el usuario, 30/12/2026: «el Edward no se entiende», en la primera frase): antes de renderizar,
   `python3 scripts/voice_check.py build/X`. Transcribe suelta cada palabra clave y cada nombre (la frase entera engaña: el transcriptor lo adivina por el
   contexto). Lo que salga MAL se vuelve a grabar (otra toma o `@alias` con la grafía española: `Edward=Éduard`), sobre todo en el gancho; ningún
-  `{pause:-x}` pega una palabra importante a la anterior.
+  `{pause:-x}` pega una palabra importante a la anterior (tras el título, 0,3-0,4 s antes del nombre). **Nunca se pega una palabra suelta de otra
+  toma** («suena mal, se oye raro»): se cambia la frase entera, de una sola toma, y si dura más se alarga el vídeo.
 
 ## Antes de entregar (obligatorio)
 1. `STEMS=1 python3 scripts/audio_story.py build/X` y `python3 scripts/qa.py build/X output/X.mp4`: arreglar
