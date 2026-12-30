@@ -48,12 +48,22 @@ def C(x,y,z,r,h,m,r2=None,n=28,ax='z'):
     return o
 def Sp(x,y,z,r,m,sc=(1,1,1)):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=(x,y,z),segments=28,ring_count=16);o=bpy.context.object;o.scale=sc;bpy.ops.object.shade_smooth();return reg(o,m)
-FT={}
+GL={}
 def T(s,x,y,z,size,m,f='sign',rz=0,rx=math.pi/2,al='CENTER',ex=.012):
-    cu=bpy.data.curves.new('t','FONT');cu.body=s;cu.size=size;cu.align_x=al;cu.align_y='CENTER';cu.extrude=ex
-    f='sign';cu.offset=.022*size
-    if f not in FT:FT[f]=bpy.data.fonts.load(f'{HERE}/fonts/{f}.ttf')
-    cu.font=FT[f];o=bpy.data.objects.new('t',cu);bpy.context.collection.objects.link(o);o.location=(x,y,z);o.rotation_euler=(rx,0,rz);return reg(o,m)
+    import json
+    if not GL:GL.update(json.load(open(f'{HERE}/build/glyphs.json')))
+    u=.68*size/14;hw=.062*14;tr=2.9;adv=[(GL[c][0] if c in GL else 4.2)+tr for c in s.upper()];W=sum(adv)-tr;X={'CENTER':-W/2,'LEFT':0,'RIGHT':-W}[al];v=[];fc=[]
+    for c,ad in zip(s.upper(),adv):
+        for L in (GL[c][1] if c in GL else []):
+            P=[(X+p[0],7-p[1]) for p in L]
+            for i,p in enumerate(P):
+                n=len(v);v+=[((p[0]+hw*math.cos(k*math.pi/6))*u,(p[1]+hw*math.sin(k*math.pi/6))*u,ex) for k in range(12)];fc.append(tuple(range(n,n+12)))
+                if i:
+                    a=P[i-1];d=math.hypot(p[0]-a[0],p[1]-a[1])
+                    if d<1e-6:continue
+                    nx=-(p[1]-a[1])/d*hw;ny=(p[0]-a[0])/d*hw;n=len(v);v+=[((q[0]+g*nx)*u,(q[1]+g*ny)*u,ex) for q,g in ((a,1),(a,-1),(p,-1),(p,1))];fc.append((n,n+1,n+2,n+3))
+        X+=ad
+    o=mesh(v,fc,m,(x,y,z));o.rotation_euler=(rx,0,rz);o.pass_index=2000;o.visible_shadow=False;return o
 def floor(m,z=0,x0=-30,x1=30,y0=-6,y1=40):B((x0+x1)/2,(y0+y1)/2,z-.1,x1-x0,y1-y0,.1,m)
 # wall in the xz plane at depth y with rectangular holes [(x,z,w,h)], frames included
 def wall(y,m,holes=(),x0=-14,x1=14,h=6,d=.3,fr=None,mull=(1,1),sill=True):

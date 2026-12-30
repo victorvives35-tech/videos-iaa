@@ -51,12 +51,10 @@ const D=(n)=>{const im=E.bg&&E.bg[n];if(im){const C=c(),z=E.cam||[1,960,540],k=M
 // drifting dust and slanted light, so nothing on screen is ever fully still
 const air=(t,o={})=>{const C=c();C.save();C.globalCompositeOperation='lighter';if(o.sh)for(let i=0;i<4;i++){const x=o.sh[0]+i*o.sh[1],a=.07+.03*Math.sin(t*.7+i*2);const g=C.createLinearGradient(x,100,x+o.sh[2],950);g.addColorStop(0,`rgba(255,214,130,${a*1.6})`);g.addColorStop(1,'rgba(255,214,130,0)');C.fillStyle=g;C.beginPath();C.moveTo(x,90);C.lineTo(x+190,90);C.lineTo(x+190+o.sh[2]*1.25,980);C.lineTo(x+o.sh[2]-60,980);C.fill()}
   for(let i=0;i<34;i++){const x=(rnd(i)*2100+t*(6+rnd(i*2)*12))%2100-90,y=(rnd(i*3)*900+Math.sin(t*.6+i)*24-t*4+2000)%1000;C.fillStyle=`rgba(255,236,190,${.16+.2*Math.sin(t*1.3+i*1.7)**2})`;C.beginPath();C.arc(x,y,1.6+rnd(i*5)*2.2,0,7);C.fill()}C.restore()};
-const T=()=>S.now||0;
+S._bg=D;S._air=air;const T=()=>S.now||0;
 // a passer-by at distance: q = apparent size (1 = foreground), feet on the floor plane
 const OUT=[{hat:'bowler',hatc:'#5b4a6b',coat:'#6d5f86',stache:true},{hair:'bun',coat:'#a3564a',skirt:60,pants:'#7d3f3a',tie:false},{hat:'straw',coat:'#4a7a86'},{hat:'fedora',hatc:'#7a5a3a',coat:'#a5803f'},{hair:'long',coat:'#8f5a78',skirt:70,pants:'#5a3a5a',tie:false},{hat:'cap',hatc:'#5a6a4a',coat:'#6a7a52'},{hair:'ring',coat:'#5a6a90',stache:true},{hair:'blond',coat:'#c98a42',tie:false}];
-P.walkers=(t,L,haze='#d9b8c9')=>{for(const [x0,q,v,k] of [...L].sort((a,b)=>a[1]-b[1])){const w=2300/q*q,x=((x0+v*q*t+200)%2320+2320)%2320-200;at(0,0,()=>man({...OUT[k%8],x,y:470+530*q,s:q*.98,f:v>0?1:-1,walk:v?t*Math.abs(v)/118+k*.3:null,hl:v?[-40+Math.sin(t*Math.abs(v)/19+k)*36,165]:undefined,hr:v?[50-Math.sin(t*Math.abs(v)/19+k)*36,165]:undefined,t,seed:k}),{a:Math.min(1,.72+q*.4)})}};
-S.station=(o={})=>{D('station');air(T(),{sh:[240,470,-260]})};
-S.street=(o={})=>{D(o.night?'streetn':'street');if(!o.empty)P.walkers(T(),[[300,.34,34,0],[1500,.36,-30,1],[900,.27,20,2],[1100,.24,-18,3],[620,.3,0,4],[1240,.31,0,6],[180,.52,46,5],[1750,.55,-44,7]]);air(T())};
+S.street=(o={})=>{D(o.night?'streetn':'street');if(!o.empty)P.walkers(T(),[[300,.34,34,0],[1500,.36,-30,1],[900,.25,20,2],[1100,.23,-18,3],[620,.29,0,4],[1240,.31,0,6],[180,.50,46,5],[1750,.52,-44,7],[1010,.22,0,8],[840,.24,-12,5],[1390,.27,16,2],[520,.26,22,9],[700,.22,14,0],[1180,.27,0,1],[960,.28,-20,6],[60,.42,0,8]]);air(T())};
 S.room=(o={})=>{D(o.night?'roomn':'room');air(T(),o.night?{}:{sh:[1350,150,-420]})};
 S.bank=(o={})=>{D('bank');if(!o.empty)P.walkers(T(),[[500,.42,26,0],[1420,.4,-22,4],[700,.36,0,6],[1230,.38,0,1]]);air(T(),{sh:[500,330,-200]})};
 S.cafe=()=>{D('cafe');air(T(),{sh:[60,260,240]})};
@@ -71,3 +69,4 @@ P.bars_=(t,p=1)=>{for(let i=0;i<11;i++){const X=-60+i*205;box(X,-100-1300*(1-E.o
 P.bars=(t,p=1)=>{for(let i=0;i<11;i++){const X=-60+i*205;box(X,-100-1300*(1-E.out(p)),34,1300,'#4a5064',{lw:7,h:[X,-100,34,1300,{side:'l',len:.4,col:'#9aa3b8'}]})}};
 P.counter=(x,y,w,h,o={})=>{box(x,y,w,h,o.c||'#2f5b60',{lw:7});for(let i=0,n=Math.round(w/130);i<n;i++)box(x+18+i*(w-20)/n,y+50,(w-20)/n-18,h-90,shade(o.c||'#2f5b60',-.15),{lw:4,h:[x+18+i*(w-20)/n,y+50,(w-20)/n-18,h-90,{side:'l',len:.3}]});box(x-22,y-18,w+44,42,o.top||'#d9a05a',{lw:7})};
 module.exports=P;
+require('./props3');require('./world');require('./props4');

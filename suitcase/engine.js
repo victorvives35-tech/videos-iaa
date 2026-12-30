@@ -19,16 +19,20 @@ E.key=(t,ks,d=.3,ez=back)=>{let v=ks[0][1];for(let i=1;i<ks.length;i++){const [a
 // ---------- shapes
 function finish(p,fill,o={}){
   const lw=o.lw===undefined?5:o.lw;
-  if(RIM){c.lineWidth=lw+9;c.strokeStyle='#fff3da';c.lineJoin='round';c.stroke(p);return}
+  if(RIM)return;
   if(fill){c.fillStyle=fill;c.fill(p)}
   if(o.h){c.save();c.clip(p);hatch(...o.h);c.restore()}
   if(o.in){c.save();c.clip(p);o.in();c.restore()}
-  if(lw){c.lineWidth=lw;c.strokeStyle=o.ink||INK;c.lineJoin='round';c.lineCap='round';c.stroke(p)}
+  if(lw){c.lineWidth=lw;c.strokeStyle=o.ink||INK;c.lineJoin='round';c.lineCap='round';c.stroke(p);if(lw>3.5){c.save();c.translate(lw*.16,lw*.22);c.lineWidth=lw*.9;c.stroke(p);c.restore()}}
 }
 // tapered strokes growing out of one side (x,y,w,h box; side 'r','l','b'); the engraving look
-const hatch=E.hatch=(x,y,w,h,o={})=>{const len=Math.min(.42,(o.len||.45)*.75),col=o.col||INK,side=o.side||'r';c.save();c.fillStyle='rgba(38,14,60,.22)';c.beginPath();
-  if(side==='b')c.rect(x-20,y+h*(1-len),w+40,h*len+20);else if(side==='t')c.rect(x-20,y-20,w+40,h*len+20);else if(side==='l'){c.moveTo(x-20,y-20);c.lineTo(x+w*len*1.05,y-20);c.quadraticCurveTo(x+w*len*.75,y+h*.5,x+w*len*1.0,y+h+20);c.lineTo(x-20,y+h+20)}else{c.moveTo(x+w+20,y-20);c.lineTo(x+w-w*len,y-20);c.quadraticCurveTo(x+w-w*len*.75,y+h*.5,x+w-w*len,y+h+20);c.lineTo(x+w+20,y+h+20)}c.fill();
-  if(side==='l'||side==='r'){c.fillStyle=col;c.globalAlpha*=.8;c.beginPath();const n=Math.min(9,Math.floor(h/16));for(let i=0;i<n;i++){const Y=y+h*(.5+(i-n/2)*.5/n*1.5)+rnd(i+x)*5,L=Math.min(60,w*len)*(.45+.55*rnd(i*3.3+y)),x0=side==='l'?x-2:x+w+2,x1=side==='l'?x+L:x+w-L;c.moveTo(x0,Y-2.4);c.quadraticCurveTo((x0+x1)/2,Y-2,x1,Y+1);c.quadraticCurveTo((x0+x1)/2,Y+3,x0,Y+2.4)}c.fill()}c.restore()};
+const hatch=E.hatch=(x,y,w,h,o={})=>{const len=Math.min(.46,(o.len||.45)*.8),col=o.col||INK,side=o.side||'r';c.save();c.fillStyle='rgba(38,14,40,.20)';c.beginPath();
+  if(side==='b')c.rect(x-20,y+h*(1-len),w+40,h*len+20);else if(side==='t')c.rect(x-20,y-20,w+40,h*len+20);else if(side==='l')c.rect(x-20,y-20,w*len+20,h+40);else c.rect(x+w-w*len,y-20,w*len+20,h+40);c.fill();
+  // comb of tapered engraving strokes growing from the shadow side, length swelling along the edge
+  c.fillStyle=col;c.beginPath();const V=side==='l'||side==='r',L=V?h:w,D=(V?w:h)*len*1.25,g=o.gap&&o.gap>8?Math.min(o.gap,13):10,n=Math.floor(L/g);const cap=Math.min(D,150);
+  for(let i=0;i<n;i++){const u=(i+.5)/n,q=cap*(.35+.65*Math.abs(Math.sin(u*Math.PI*1.35+x*.01+.4)))*(.75+.5*rnd(i*3.3+x+y)),s0=(V?y:x)+u*L+(rnd(i+x)-.5)*2,wd=2.1+1.1*rnd(i*7+y);
+    const P=(a,b)=>V?(side==='l'?[x-2+a,s0+b]:[x+w+2-a,s0+b]):(side==='t'?[s0+b,y-2+a]:[s0+b,y+h+2-a]);
+    c.moveTo(...P(0,-wd));c.quadraticCurveTo(...P(q*.5,-wd*.9),...P(q,.6));c.quadraticCurveTo(...P(q*.5,wd*.9),...P(0,wd))}c.fill();c.restore()};
 // hand-cut polygon: edges wobble very slightly
 const poly=E.poly=(pts,fill,o={})=>{const p=new Path2D(),n=pts.length,j=o.j===undefined?1.6:o.j;let k=o.seed||pts[0][0]*.7+pts[0][1];
   for(let i=0;i<(o.open?n-1:n);i++){const a=pts[i],b=pts[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=j?Math.max(1,Math.min(14,Math.round(L/90))):1;
@@ -43,20 +47,19 @@ const blob=E.blob=(pts,fill,o={})=>{const p=new Path2D(),n=pts.length,cl=!o.open
 const line=E.line=(pts,w=5,col=INK,o={})=>{if(RIM)return;const p=new Path2D();p.moveTo(...pts[0]);
   if(pts.length===3&&!o.straight)p.quadraticCurveTo(...pts[1],...pts[2]);else for(const q of pts.slice(1))p.lineTo(...q);c.lineWidth=w;c.strokeStyle=col;c.lineCap=o.cap||'round';c.lineJoin='round';c.stroke(p)};
 E.at=(x,y,fn,o={})=>{c.save();c.translate(x,y);if(o.r)c.rotate(o.r);if(o.s!==undefined)c.scale(o.s*(o.fx||1),o.s*(o.sy||1));else if(o.fx)c.scale(o.fx,1);if(o.a!==undefined)c.globalAlpha*=clamp(o.a);if(o.s===undefined||o.s>.004)fn();c.restore()};
-// lettering: everything is brush-painted capitals; big callouts become hanging enamel signs
-const WALT={slab:1,lond:1,londb:1,chel:1};
-E.txt=(s,x,y,size,o={})=>{c.save();c.translate(x,y);if(o.r)c.rotate(o.r);const f=o.f||'londb',hand=WALT[f];s=String(s);if(hand&&f!=='chel')s=s.toUpperCase();
-  const z=hand?size*(f==='chel'?.86:f==='slab'?.86:.88):size,sx=f==='slab'?.96:f==='chel'?.92:.80;c.font=`${z}px ${hand?'sign':f}`;c.textAlign=o.al||'center';c.textBaseline=o.bl||'middle';c.lineJoin='round';c.lineCap='round';
-  let w=c.measureText(s).width*(hand?sx:1),k=hand?sx:1;if(o.max&&w>o.max){k*=o.max/w;w=o.max}
-  const bold=hand?z*(f==='slab'?.085:f==='chel'?.035:.055):0;let col=o.c||INK;
-  if(f==='slab'&&o.sw&&size>=105&&!o.nb&&s!=='?'){ // sign board
-    const loss=/ff8a6b/.test(col),gain=/7ce08f|9be08f/.test(col),bw=w+z*.95,bh=z*1.42,fill=loss||gain?'#f7e8c6':o.fill||'#1f4a4d',edge='#d99a35';col=loss?'#b92f2a':gain?'#1f7a55':'#fbe6b0';
-    if(!o.ns)for(const q of [-.34,.34])line([[bw*q,-bh/2],[bw*q,-bh/2-1100]],5,'#4a3040');
-    c.save();c.globalAlpha*=.28;c.fillStyle='#24102e';c.beginPath();c.roundRect(-bw/2+12,-bh/2+16,bw,bh,z*.16);c.fill();c.restore();
-    box(-bw/2,-bh/2,bw,bh,edge,{r:z*.16,lw:7});box(-bw/2+z*.075,-bh/2+z*.075,bw-z*.15,bh-z*.15,fill,{r:z*.10,lw:4});c.save();c.beginPath();c.roundRect(-bw/2+z*.1,-bh/2+z*.1,bw-z*.2,bh-z*.2,z*.08);c.clip();c.fillStyle='rgba(255,255,255,.07)';c.beginPath();c.moveTo(-bw*.42,-bh);c.lineTo(-bw*.16,-bh);c.lineTo(-bw*.34,bh);c.lineTo(-bw*.6,bh);c.fill();c.restore();
-    for(const X of [-1,1]){c.fillStyle='#7a4a1c';c.beginPath();c.arc(X*(bw/2-z*.19),-bh/2+z*.19,z*.035,0,7);c.fill()}
-  }else if(o.sw){const g=Math.min(o.sw*.62,z*.14)+bold;c.save();c.scale(k,1);c.strokeStyle=o.sc||INK;c.lineWidth=g*2>z*.3?z*.3:g*1.7;c.strokeText(s,0,z*.03);c.restore()}
-  c.scale(k,1);if(bold){c.strokeStyle=col;c.lineWidth=bold;c.strokeText(s,0,hand?z*.03:0)}c.fillStyle=col;c.fillText(s,0,hand?z*.03:0);c.restore()};
+// lettering: one monoline sign-painter hand everywhere (letters.js)
+const LT=require('./letters');E.LT=LT;const CAP={slab:.70,lond:.66,londb:.66,chel:.56,hand:.56,sign:.66},WT={slab:.135,lond:.115,londb:.125,chel:.10,hand:.10,sign:.115};
+E.txt=(s,x,y,size,o={})=>{s=String(s);const f=o.f||'londb',z=size*(CAP[f]||.66),wt=o.wt||WT[f]||.115;let w=LT.width(s,z),k=1;const al=o.al||'center';let col=o.c||INK;let zz=z;if(o.max&&w>o.max){const q=o.max/w;k=Math.max(q,.8);zz=z*q/k;w=o.max}
+  c.save();c.translate(x,y);if(o.r)c.rotate(o.r);if(o.bl==='alphabetic'||o.bl==='bottom')c.translate(0,-zz/2);if(o.bl==='top')c.translate(0,zz/2);
+  if(f==='slab'&&o.sw&&size>=105&&!o.nb&&s!=='?'){const loss=/ff8a6b/.test(col),gain=/7ce08f|9be08f/.test(col);E.board(s,w,zz,loss||gain?{fill:'#f6e6c2',c:loss?'#a3271f':'#1c6b4c',in:loss?'#a3271f':'#1c6b4c'}:{fill:o.fill||'#17403f',c:'#f8e6b4'},o.ns,wt,k)}
+  else{if(o.sw)LT.draw(c,s,0,0,zz,o.sc||INK,wt+Math.min(.20,o.sw/size*1.1),al,k);LT.draw(c,s,0,0,zz,col,wt,al,k)}c.restore()};
+// hanging enamel shop sign
+E.board=(s,w,z,p,ns,wt=.13,k=1)=>{w=Math.max(w,LT.width(s,z)*k);const bw=w+z*1.3,bh=z*1.95;if(!ns)for(const q of [-.36,.36]){line([[bw*q,-bh/2+6],[bw*q,-bh/2-1200]],7,INK);line([[bw*q,-bh/2+6],[bw*q,-bh/2-1200]],2.5,'#8a6a3a')}
+  c.save();c.globalAlpha*=.30;c.fillStyle='#1d0f1c';c.fillRect(-bw/2+z*.10,-bh/2+z*.14,bw,bh);c.restore();
+  poly([[-bw/2,-bh/2],[bw/2,-bh/2],[bw/2,bh/2],[-bw/2,bh/2]],p.fill,{lw:Math.max(5,z*.075)});c.save();c.beginPath();c.rect(-bw/2+4,-bh/2+4,bw-8,bh-8);c.clip();c.fillStyle='rgba(0,0,0,.13)';c.fillRect(-bw/2,bh*.30,bw,bh);for(let i=0;i<34;i++){c.fillStyle=i%2?'rgba(255,240,200,.05)':'rgba(0,0,0,.05)';c.fillRect(-bw/2+rnd(i*3)*bw,-bh/2+rnd(i*7)*bh,60+rnd(i)*bw*.3,2+rnd(i*2)*3)}c.restore();
+  const m=z*.17;c.strokeStyle=p.in||'#d9a23f';c.lineWidth=Math.max(2.5,z*.03);c.strokeRect(-bw/2+m,-bh/2+m,bw-2*m,bh-2*m);
+  for(const X of [-1,1])for(const Y of [-1,1]){c.fillStyle=INK;c.beginPath();c.arc(X*(bw/2-m*.5),Y*(bh/2-m*.5),z*.028,0,7);c.fill()}
+  LT.draw(c,s,z*.035,z*.05,z,'rgba(10,8,18,.45)',wt,'center',k);LT.draw(c,s,0,0,z,p.c,wt,'center',k)};
 const mixc=(a,b,p)=>{const h=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16));const A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*p).toString(16).padStart(2,'0')).join('')};
 E.rays=(x,y,a,b,rot=0,n=26,R=2400)=>{const A=mixc(a,'#f0b45a',.10),B=mixc(b,'#ffdf9a',.26);c.fillStyle=A;c.fillRect(-400,-400,W+800,H+800);c.fillStyle=B;for(let i=0;i<n;i++){const q=rot+i*Math.PI*2/n,q2=q+Math.PI/n*(.82+.3*rnd(i));c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(q)*R,y+Math.sin(q)*R);c.lineTo(x+Math.cos(q2)*R,y+Math.sin(q2)*R);c.fill()}
   let g=c.createRadialGradient(x,y,0,x,y,1250);g.addColorStop(0,'rgba(255,236,176,.62)');g.addColorStop(.4,'rgba(255,226,160,.16)');g.addColorStop(.7,'rgba(60,20,50,0)');g.addColorStop(1,'rgba(60,20,50,.26)');c.fillStyle=g;c.fillRect(-400,-400,W+800,H+800);

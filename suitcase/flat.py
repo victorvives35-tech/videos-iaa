@@ -38,7 +38,9 @@ for nm in sys.argv[1:]:
         for dy,dx in ((0,d),(d,0),(0,-d),(-d,0)):
             z2=np.roll(Z,(-dy,-dx),(0,1));i2=np.roll(ID,(-dy,-dx),(0,1));n2=np.roll(N,(-dy,-dx),(0,1));dz=np.abs(z2-Z)/np.minimum(z2,Z).clip(.01,60);nd=1-(N*n2).sum(-1)
             E=np.maximum(E,np.maximum(((i2!=ID)&((dz>.006)|(nd>.2)))*.9,np.maximum(dz>.06,(nd>.42)*.6)))
-        E[-3:]=0;E[:,-3:]=0;return E
+        tx=ID>=1999
+        for q in (3,-3):tx=tx|np.roll(tx,q,0)|np.roll(tx,q,1)
+        E[tx]=0;E[-3:]=0;E[:,-3:]=0;return E
     E=G(edge(max(1,int(1.2*K))),.6*K)*(1-.86*ss(6,22,Z))*(~far)
     ln=C*.42+np.array([.05,.035,.12])*.6;C=C*(1-.72*E[...,None])+ln*.72*E[...,None]
     gy=C.mean(-1,keepdims=True);C=gy+(C-gy)*sat*.80   # faded print palette: warm paper in the lights, plum in the darks
