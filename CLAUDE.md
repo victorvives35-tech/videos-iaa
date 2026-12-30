@@ -123,7 +123,7 @@ también como capítulo de un vídeo largo.
    Revisar en Studio a las 48-72 h: objetivo ≥76 % de retención en el s 20, ≤36 % de pérdida entre el s 3 y el 20
    y ≥73 % de % visto. Si no llega, apuntar qué frase del s 3 al 20 se llevó más audiencia y no repetir esa construcción.
    **Desde el 30/12/2026 los sube el usuario a mano** («ya los publico yo»; el plan gratis de Windsor solo deja 1 subida a la semana): se le envía el mp4 con el título
-   y los 5 hashtags como texto del archivo, y la descripción aparte. Hora: 18:00 de Madrid (del 18 al 29/12, mediana de 24.000 vistas; a las 10:00, unas 2.900). El punto 5 solo vale si pide volver a programarlos.
+   y los 5 hashtags como texto del archivo, y la descripción aparte. Hora: 18:00 de Madrid (del 18 al 29/12, mediana de 24.000 vistas; a las 10:00, unas 3.200). El punto 5 solo vale si pide volver a programarlos.
 5. **Programar en YouTube (canal VYROSTUDIO)** al terminar cada vídeo, en el siguiente hueco libre del calendario
    (hora de Madrid: desde el 15/12/2026, un Short al día a las 10:00; los vídeos largos, el sábado a las 17:00):
    `scripts/publish.py slot` → `prep X` → `host X` → acción `upload_video` del conector de YouTube con
