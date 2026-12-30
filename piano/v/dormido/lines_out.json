@@ -1,0 +1,56 @@
+[
+ {
+  "i": 0,
+  "v": "lqp",
+  "text": "¿Sabías que si tu padre se duerme viendo la tele, lo más recomendable es taparlo con una manta, y no bajar del techo como un ladrón de diamantes, quitarle el mando dedo a dedo, y cambiarle de canal?",
+  "t0": 0.04,
+  "t1": 11.409,
+  "w0": 0,
+  "w1": 37
+ },
+ {
+  "i": 1,
+  "v": "lqp",
+  "text": "Porque ronca a noventa decibelios, como un cortacésped, pero en cuanto tocas un botón, te grita:",
+  "t0": 11.622,
+  "t1": 17.18,
+  "w0": 38,
+  "w1": 53
+ },
+ {
+  "i": 2,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[shouting furiously, woken up by surprise] ¡QUE LO ESTABA VIENDOOO!",
+  "t0": 17.224,
+  "t1": 18.624,
+  "w0": 54,
+  "w1": 57
+ },
+ {
+  "i": 3,
+  "v": "lqp",
+  "text": "Así que lo más probable es que te quedes sin tele, y sin cejas.",
+  "t0": 18.882,
+  "t1": 21.852,
+  "w0": 58,
+  "w1": 71
+ },
+ {
+  "i": 4,
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "text": "[shaken, small voice] ¿Y quién ganaba?",
+  "t0": 22.095,
+  "t1": 22.955,
+  "w0": 72,
+  "w1": 74
+ },
+ {
+  "i": 5,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[half asleep, very sure of himself, mumbling] Los buenos.",
+  "t0": 23.228,
+  "t1": 24.098,
+  "w0": 75,
+  "w1": 76
+ }
+]

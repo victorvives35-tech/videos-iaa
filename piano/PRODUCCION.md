@@ -399,3 +399,6 @@ Pasados el 25-dic-2026 a otra sesión y a la rama claude/hombre-mas-tonto, y bor
 
 ### #189 `mesa` (30-dic-2026)
 Mirados antes: los más vistos de Lo Que Pasa («Si tu novia te dice "te quiero"…», 1,5 M; «Tu madre te da las buenas noches…», 1,2 M; «si tu madre te pide bajar la basura no hay que meterla a ella en la bolsa», 574 mil) y los últimos (seis-siete en Nochevieja; capricornio y submarino con sauna). Tipo de idea elegido: orden de madre entendida al pie de la letra. Premisa propia: «recoge la mesa» = ir a recogerla al colegio. `jesus` (#188) no hizo gracia; su versión corta en 3D (`estornudo`) se descartó antes de construirla.
+
+### #190 `dormido` (30-dic-2026)
+Mirados antes: fotogramas públicos (i.ytimg.com/vi/<id>/oar1..3.jpg: tres momentos de cada vídeo) de «te quiero» (1,5 M), «buenas noches» (1,2 M), «siuuu» (1 M), «4 frases» (860 K), «crush» (677 K), «basura» (574 K), «RKO» (410 K), «misa» (338 K) y de los últimos («3 frases», parchís, dos besos de la abuela, seis-siete). Lo observado está en CLAUDE.md («Como Lo Que Pasa, con nuestros personajes»). Premisa propia: tu padre dormido delante de la tele y el mando.
