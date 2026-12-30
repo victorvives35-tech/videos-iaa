@@ -855,7 +855,7 @@ export async function build(ctx) {
     { const s = new THREE.Shape(); s.moveTo(-9, 0); s.lineTo(4.6, 0); s.lineTo(4.6, HW); s.lineTo(-9, HW); s.closePath(); const arco = (cx, y0, w, h) => { const p = new THREE.Path(), r = w / 2; p.moveTo(cx - r, y0); p.lineTo(cx - r, y0 + h - r); p.absarc(cx, y0 + h - r, r, PI, 0, true); p.lineTo(cx + r, y0); p.closePath(); s.holes.push(p); }; arco(0, 0.98, 1.08, 1.8); const p = new THREE.Path(); p.moveTo(1.27, 0.12); p.lineTo(1.27, 2.7); p.lineTo(2.43, 2.7); p.lineTo(2.43, 0.12); p.closePath(); s.holes.push(p);
       const w = new THREE.Mesh(new THREE.ShapeGeometry(s, 20), toonMat('#ffffff', { map: rtex(512, 512, fibra('#9fcab9', { n: 500, a: 0.14, l: 12 }), 1 / 2.4, 1 / 2.4) })); w.position.z = ZW; w.receiveShadow = true; gW.add(w); }
     const libre2 = (x) => (abs(x) > 0.78 && (x < 1.1 || x > 2.6)); gW.add(bld((b) => { const mol = (x, w, y, h, z = ZW + 0.02) => { for (const s of [-1, 1]) b.box(0.05, h, 0.05, MEC, x + s * w / 2, y, z, 0, 0, 0, 0.015).box(w + 0.05, 0.05, 0.05, MEC, x, y + s * h / 2, z, 0, 0, 0, 0.015); };
-      for (const [x, w] of [[-8.3, 1.1], [-7.05, 1.02], [-5.9, 1.24], [-4.6, 1.24], [-3.3, 1.24], [-2.05, 1.1], [3.25, 1.0], [4.15, 0.6]]) { mol(x, w, 2.7, 2.2); mol(x, w, 0.92, 0.5); } b.box(13.6, 0.36, 0.1, CR, -2.2, 0.18, ZW + 0.04, 0, 0, 0, 0.02).box(13.6, 0.05, 0.14, LA, -2.2, 0.385, ZW + 0.05, 0, 0, 0, 0.015); for (const [a, c] of [[-9, -0.72], [0.72, 1.14], [2.56, 4.6]]) b.box(c - a, 0.07, 0.09, MEC, (a + c) / 2, 1.33, ZW + 0.03, 0, 0, 0, 0.02);
+      for (const [x, w] of [[-8.3, 1.1], [-7.05, 1.02], [-5.9, 1.24], [-4.6, 1.24], [-3.3, 1.24], [-2.05, 1.1], [3.25, 1.0], [4.15, 0.6]]) { mol(x, w, 2.7, 2.2); mol(x, w, 0.92, 0.5); } b.box(13.6, 0.36, 0.1, CR, -2.2, 0.18, ZW + 0.04, 0, 0, 0, 0.02).box(13.6, 0.05, 0.14, LA, -2.2, 0.385, ZW + 0.05, 0, 0, 0, 0.015); for (const [a, c] of [[-9, -0.58], [0.58, 1.2], [2.5, 4.6]]) b.box(c - a, 0.07, 0.09, MEC, (a + c) / 2, 1.33, ZW + 0.03, 0, 0, 0, 0.02);
       b.box(13.6, 0.2, 0.26, CR, -2.2, HW - 0.06, ZW + 0.1, 0, 0, 0, 0.04).box(13.6, 0.12, 0.16, CRO, -2.2, HW - 0.22, ZW + 0.07, 0, 0, 0, 0.03); for (let i = 0; i < 46; i++) b.box(0.13, 0.1, 0.1, CR, -8.9 + i * 0.3, HW - 0.33, ZW + 0.07, 0, 0, 0, 0.015);
       b.rod([-8.9, 3.72, ZW + 0.18], [-2.6, 3.72, ZW + 0.18], 0.03, LA, 10); for (let i = 0; i < 6; i++) b.rod([-8.7 + i * 1.2, 3.72, ZW], [-8.7 + i * 1.2, 3.72, ZW + 0.18], 0.022, LAO, 7).ball(0.045, LAC, -8.7 + i * 1.2, 3.72, ZW + 0.18, 1, 1, 1, 10); for (const x of [-8.93, -2.57]) b.ball(0.06, LAC, x, 3.72, ZW + 0.18, 1, 1, 1, 12);
       // pilasters of marble, fluted, with brass at the capital; one at each side of the couple of the prize
@@ -983,7 +983,7 @@ export async function build(ctx) {
     smile: (u) => { const S = SIT.plato.pie; return cara(C.tu, 'plato', S[0], S[2], { cara: lerp(0.42, 0.46, u), sx: 0.5, sy: 0.38, fov: 34 }); },
     // the mirror on a wall (winner!, second·2): set, P of the frame
     winner: (s, P) => aim(W3(s, P[0], P[1] - RIMA.P[1] + altoCara(C.tu), P[2] + RIMA.TU[2]), { d: altoRostro(C.tu) / 0.27 / (2 * Math.tan(38 * PI / 360)), fov: 38, sx: 0.5, sy: 0.39 }),
-    second2: (t, s, P) => RIMA.espejo(t, { set: s, P, cara: lerp(0.28, 0.4, es(t, 70.45, 70.95)) }),
+    second2: (t, s, P) => RIMA.espejo(t, { set: s, P, cara: lerp(0.27, RIMA.CARA, es(t, 70.45, 70.95)) }),
     second2Gente(c, s, P) { const y = P[1] - RIMA.P[1], x = P[0], z = P[2]; if (!C.tu.falso) C.tu.baseLook = '33'; guy(C.tu, c.t, s, x - 0.17, z - 0.42, { y, at: 'cam', expr: 'derrite' }); const zas = es(c.t, 70.0, 70.12); guy(C.rival, c.t, s, x + 0.46 + 1.6 * zas, z - 1.25, { y: y + 0.31, at: 'cam', expr: 'conmovido' }); guy(C.autora, c.t, s, x + 0.2 + 1.7 * zas, z - 0.3, { y: y + 1.62 - 0.76 * altoCara(C.autora), size: 0.76 * s0De(C.autora), at: null, yaw: 0.05, headYaw: 0.12, headPitch: -0.2, look: [0.35, 0.8], blink: 0, expr: 'embobada' }); ESPEJO.pon(W3(s, ...P), { vidrio: 'remendado', luces: 1, dedos: 1, edward: 1, ex: -0.26, ey: 0.34, es: 0.7 }); },
   };
   // ================================================================ PROVISIONAL SHOTS, one for every cue: the place, a correct camera and everybody in his place (the grey sheet). Every block writes its own in p10-p49 (shots.hook = {...} replaces the one of here; the names WITHOUT the suffix ! ~). Inner cuts «·2» with cortes(fn, 12.38)
@@ -1122,14 +1122,14 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- RIMA: the frames that have to be the same twice (rimas.md)
   const RIMA = {
     // 0.00 = 71.704, the loop. RIMA.espejo(t) = the camera of hook AND of the end of second·2; RIMA.pose(k) puts him inside the mirror, the mirror and the bat
-    P: [0, 0.88, 0], TU: [0, 0, -0.42], FIN: 71.704, K0: 0.62, // K0: how far the hand is in the hair in 0.00 and in 71.704
+    P: [0, 0.88, 0], TU: [0, 0, -0.58], CARA: 0.383, FIN: 71.704, K0: 0.62, // K0: how far the hand is in the hair in 0.00 and in 71.704
     asoma: [0.5, 0.44], // the point of the frame where the hair sticks out: end of count, start of author
     // «ugly, me?»: the camera of face! taken to another place (x, z = where he stands, seen from z-) · «from beyond the grave»: voice = hero!
     feo: (s, x, z) => { const f = CAMS1.face(), p0 = en('camerino', 'tu'), q = W3(s, x, 0, z); return { ...f, pos: f.pos.clone().sub(p0).add(q), look: f.look.clone().sub(p0).add(q) }; },
     tumba: (c, s, x, z, o = {}) => cara(c, s, x, z, { cara: 0.36, sx: 0.46, sy: 0.4, az: 0.5, el: -0.12, fov: 38, ...o }),
     fase: (t) => (t > 40 ? t - RIMA.FIN : t), // the clock of hair, bulbs, dust and bat: the same in 0.00 and in 71.704
-    // o: { set, P (of the mirror), yaw, cara: 0.40, sx, d0: metres closer (< 0) or further }: with a wider `cara` it is the start of second·2
-    espejo: (t, o = {}) => { const s = o.set || 'camerino', P = o.P || RIMA.P, q = 0.008 * sin(RIMA.fase(t) * 1.1); return aim(W3(s, P[0] + RIMA.TU[0], P[1] - RIMA.P[1] + altoCara(C.tu), P[2] + RIMA.TU[2]), { d: altoRostro(C.tu) / (o.cara ?? 0.40) / (2 * Math.tan(38 * PI / 360)) * (1 - q), fov: 38, az: o.az ?? 0, el: 0, sx: o.sx ?? 0.5, sy: o.sy ?? 0.372 }); },
+    // o: { set, P (of the mirror), yaw, cara: RIMA.CARA, sx, d0: metres closer (< 0) or further }: with a wider `cara` it is the start of second·2
+    espejo: (t, o = {}) => { const s = o.set || 'camerino', P = o.P || RIMA.P, q = 0.008 * sin(RIMA.fase(t) * 1.1); return aim(W3(s, P[0] + RIMA.TU[0], P[1] - RIMA.P[1] + altoCara(C.tu), P[2] + RIMA.TU[2]), { d: altoRostro(C.tu) / (o.cara ?? RIMA.CARA) / (2 * Math.tan(38 * PI / 360)) * (1 - q), fov: 38, az: o.az ?? 0, el: 0, sx: o.sx ?? 0.5, sy: o.sy ?? 0.372 }); },
     // RIMA.pose(c, { k: 0-1 (the hand in the hair), pelo, expr, look: '21', guy: {...}, pide: {...}, espejo: {...} | false, bicho: false, set, P })
     pose(c, o = {}) { const t = c.t, x = C.tu, s = o.set || 'camerino', P = o.P || RIMA.P, T = [P[0] + RIMA.TU[0], P[1] - RIMA.P[1], P[2] + RIMA.TU[2]]; if (x.baseLook !== undefined || !x.falso) x.baseLook = o.look || '21'; if (x.pide) x.pide({ peina: { k: max(RIMA.K0, o.k ?? RIMA.K0) }, pelo: o.pelo ?? 1, ...(o.pide || {}) });
       guy(x, RIMA.fase(t), s, T[0], T[2], { y: T[1], expr: o.expr || 'galan', pose: 'peina', at: 'cam', ...(o.guy || {}) }); PEGATINA.en(x, 'pecho', { txt: 'EDWARD', dy: -0.15, ...(o.pegatina || {}) }); /* lower than in the other shots: whole under the subtitle */
@@ -1382,12 +1382,12 @@ export async function build(ctx) {
 
     // ---- hook · he likes what he sees. The first frame is RIMA.pose with k = K0 (= the last one of the video)
     shots.hook = {
-      set: 'camerino', ...FIJO, cam: cam((c) => RIMA.espejo(c.t)), focus: () => headW(C.tu),
+      set: 'camerino', ...FIJO, cam: cam((c) => RIMA.espejo(c.t, { cara: RIMA.CARA + 0.04 * es(c.t, 0.05, 1.46) })), focus: () => headW(C.tu),
       act(c) {
         const t = c.t; c.mark('pelo', 0.3); c.mark('ceja', 1.0); c.mark('cristalito', 1.22);
         const sube = es(t, 0.08, 0.42), ba = golpe(t, 0.95, 0.2, 0.25, 0.1); // the chin: up a bit, then down
-        const pelo = 1 + 0.4 * es(t, 0.16, 0.42) * (t < 0.52 ? 1 : 0) + (t >= 0.52 ? MUELLE(t, 0.52, 0.4, 0, 3.2, 0.18) : 0);
-        RIMA.pose(c, { k: lerp(RIMA.K0, 1, sube), pelo, guy: { headPitch: 0.075 * ba - 0.05 * es(t, 0.2, 0.5) * (1 - es(t, 0.9, 1.0)), headRoll: -0.05 * ba + 0.03 * es(t, 0.2, 0.5) * (1 - es(t, 0.9, 1.05)), headYaw: -0.05 * ba, browLift: 13 * es(t, 0.99, 1.08) } });
+        const pelo = 1 + 0.25 * es(t, 0.16, 0.42) * (t < 0.52 ? 1 : 0) + (t >= 0.52 ? MUELLE(t, 0.52, 0.25, 0, 3.2, 0.18) : 0);
+        RIMA.pose(c, { k: lerp(RIMA.K0, 1, sube), pelo, guy: { headPitch: 0.13 * ba - 0.05 * es(t, 0.2, 0.5) * (1 - es(t, 0.9, 1.0)), headRoll: -0.1 * ba + 0.03 * es(t, 0.2, 0.5) * (1 - es(t, 0.9, 1.05)), headYaw: -0.05 * ba, browLift: 13 * es(t, 0.99, 1.08) } });
         BRILLO.pon(W3('camerino', ...RIMA.P), u01(t, 1.16, 1.44)); chispa(t, ESPEJO.punto(W3('camerino', ...RIMA.P), 0, 0.3, 1.42, 0.06), 1.24, { n: 8, r: 0.12, s: 0.1, dur: 0.24, col: '#fff6d8', top: true });
       },
     };
@@ -1395,19 +1395,19 @@ export async function build(ctx) {
     // ---- hookb · the mirror had a jury. He at the left (body in profile, head open to us), the frame at the right turned towards him
     const HB = { tu: [-0.44, 0, 0.34], P: [0.5, 0.88, -0.2], yaw: -0.62 }, HBCAM = () => cara(C.tu, 'camerino', -0.44, 0.34, { cara: 0.24, sx: 0.29, sy: 0.335, fov: 38 }); A_.HB = HB; A_.HBCAM = HBCAM;
     shots.hookb = {
-      set: 'camerino', ...FIJO, cam: cam(() => HBCAM()), focus: () => headW(C.tu), estudio: (t) => ({ frio: es(t, 2.2, 2.4) }), smooth: false,
+      set: 'camerino', ...FIJO, cam: cam((c) => { const a = HBCAM(), k = 0.075 * es(c.t, 1.4, 2.24); return { ...a, pos: a.pos.clone().lerp(a.look, k) }; }), focus: () => headW(C.tu), estudio: (t) => ({ frio: es(t, 2.2, 2.4) }), smooth: false,
       act(c) {
         const t = c.t, F = 2.2, R = 3.1, Cm = HBCAM(), P = W3('camerino', ...HB.P), n = V(sin(HB.yaw), 0, cos(HB.yaw)); c.mark('crac', F); c.mark('telon', 2.3); c.mark('uy', 2.5); c.mark('rip1', R); c.hit(F, 0.5);
         const DED = ESPEJO.punto(P, HB.yaw, -0.33, 0.93, 0.03), gi = es(t, 2.22, 2.42); // the finger on the glass
         const m = ESPEJO.pon(P, { yaw: HB.yaw, vidrio: t < 2.46 ? 'entero' : 'vacio', raja: u01(t, F, 2.26), cae: u01(t, 2.27, 2.46), luces: t < F ? 1 : 0.12 * (1 - es(t, 2.3, 2.6)), dedos: t < 2.3 ? 1 : 0 });
         // him
-        const toca = es(t, 2.1, 2.19), carga = brinco(t, 1.96, 0.2);
+        const toca = 0.72 * es(t, 1.4, 2.1) + 0.28 * es(t, 2.08, 2.19), carga = brinco(t, 1.96, 0.2);
         C.tu.pide({ guinoDedos: { k: 1 } });
-        guy(C.tu, t, 'camerino', HB.tu[0], HB.tu[2], { yaw: lerp(1.35, 0.85, gi), pose: [[1, 'guinoDedos'], [2.26, 'idle', { dur: 0.22, ant: 0 }]], expr: [[1, 'guino'], [2.24, 'ofendido', { dur: 0.12 }]], take: false, headYaw: lerp(-0.72, -0.62, gi), look: [lerp(0.55, 0, gi) + 0.35 * es(t, R + 0.05, R + 0.12), -0.75 * es(t, R + 0.05, R + 0.12)], blink: 0, browLift: 9 * es(t, R + 0.06, R + 0.13), at: null, headPitch: 0.03 * carga - 0.04 * gi + 0.1 * es(t, R + 0.05, R + 0.14), lean: 0.05 * toca * (1 - gi) - 0.03 * gi, life: { weight: false, blink: false } });
-        if (t < 2.3) agarra(C.tu, -1, DED.clone().addScaledVector(n, 0.02 + 0.12 * (1 - toca) + 0.05 * carga), { shape: 'point', f: [-0.1, 0.35, 0.93], n: [0.7, 0.1, -0.6] }, 1);
+        guy(C.tu, t, 'camerino', HB.tu[0], HB.tu[2], { yaw: lerp(1.35, 0.85, gi), pose: [[1, 'guinoDedos'], [2.26, 'idle', { dur: 0.22, ant: 0 }]], expr: [[1, 'guino'], [2.24, 'ofendido', { dur: 0.12 }]], take: false, headYaw: lerp(-0.72, -0.62, gi), look: [lerp(0.55, 0, gi) + 0.35 * es(t, R + 0.05, R + 0.12), -0.75 * es(t, R + 0.05, R + 0.12)], blink: 0, browLift: 9 * es(t, R + 0.06, R + 0.13), at: null, headPitch: 0.03 * carga - 0.04 * gi + 0.1 * es(t, R + 0.05, R + 0.14), lean: lerp(-0.05, 0.06, toca) * (1 - gi) - 0.03 * gi, life: { weight: false, blink: false } });
+        if (t < 2.3) agarra(C.tu, -1, DED.clone().addScaledVector(n, 0.02 + 0.2 * (1 - toca) + 0.04 * carga), { shape: 'point', f: [-0.1, 0.35, 0.93], n: [0.7, 0.1, -0.6] }, 1);
         const peg = t < R + 0.02 ? PEGATINA.en(C.tu, 'pecho', { an: -0.42, despega: 0.3 * es(t, R - 0.02, R + 0.02) }) : null;
         // behind the glass: first himself, then the two who hold it
-        if (t < 2.3) { const q = sitio(C.reflejo, 'camerino', Cm, 0.735, 0.35, alPlano(Cm, P) + 0.62); C.reflejo.pide && C.reflejo.pide({ guinoDedos: { k: 1 } }); guy(C.reflejo, t, 'camerino', q.x, q.z, { yaw: -0.12, pose: 'guinoDedos', expr: 'guino', at: 'cam', life: { weight: false, blink: false } }); }
+        if (t < 2.3) { const q = sitio(C.reflejo, 'camerino', Cm, 0.735, 0.35, alPlano(Cm, P) + 0.62); C.reflejo.pide && C.reflejo.pide({ guinoDedos: { k: 1 } }); guy(C.reflejo, t, 'camerino', q.x, q.z, { yaw: -0.12, pose: 'guinoDedos', expr: 'guino', at: 'cam', lean: lerp(-0.05, 0.06, toca), headRoll: 0.05 * toca, life: { weight: false, blink: false } }); for (const g of C.reflejo.legs) g.pivot.visible = false; }
         else { const a = sitio(C.jefes[0], 'camerino', Cm, 0.745, 0.3, alPlano(Cm, P) + 0.72), b = sitio(C.jefes[1], 'camerino', Cm, 0.725, 0.45, alPlano(Cm, P) + 0.5); C.jefes[0].pide({ sujetaMarco: { marco: m } }); const va = es(t, 2.99, 3.1), sale = es(t, R + 0.02, 3.34), ES = C.tu.torso.localToWorld(V(-0.03, 0.42, 0.34));
           C.jefes[1].pide({ sujetaMarco: { marco: m }, arranca: { w: ES, k: 0.5 * va + 0.5 * sale } }); const ade = 0.42 * va - 0.1 * sale; b.x += n.x * ade; b.z += n.z * ade;
           guy(C.jefes[0], t, 'camerino', a.x, a.z, { y: a.y, yaw: HB.yaw, at: C.tu, pose: 'sujetaMarco', expr: 'horror', life: { weight: false, blink: false } }); guy(C.jefes[1], t, 'camerino', b.x, b.z, { y: b.y + 0.06 * va, yaw: HB.yaw, at: C.tu, pose: [[1, 'sujetaMarco'], [2.97, 'arranca', { dur: 0.12, ant: 0.1 }]], expr: 'horror', lean: 0.3 * va, life: { weight: false, blink: false } }); if (t >= R + 0.02) PEGATINA.pon(handOf(C.jefes[1], -1).add(V(-0.02, -0.12, 0.05)), { yaw: 0.1, rz: -0.25, despega: 0.42 }); }
@@ -1449,15 +1449,15 @@ export async function build(ctx) {
       set: 'camerino', ...FIJO, hand: 'operator', smooth: false, cam: cam((c) => MC(c.t)), focus: () => headW(C.tu), estudio: { frio: 1 },
       act(c) { LUZ.k({ sun: 1.13, hemi: 1.1, fill: 1.1 });
         const t = c.t, x = 0, z = 0.6, A = 5.2; c.mark('brazo', 4.74); c.mark('calcetin', 5.22);
-        ESPEJO.pon(W3('camerino', ...SIT.camerino.espejo).add(V(0, 0, -0.1)), { vidrio: 'vacio', luces: 0 });
-        const saca = golpe(t, 4.76, 0.26, 0.3, 0.14), tira = brinco(t, A + 0.02, 0.18), pide = es(t, 5.02, 5.16);
+        const m = ESPEJO.pon(W3('camerino', ...SIT.camerino.espejo).add(V(0, 0, -0.1)), { vidrio: 'vacio', luces: 0 });
+        const saca = golpe(t, 4.76, 0.26, 0.3, 0.14), tira = brinco(t, A + 0.02, 0.18) + 0.8 * brinco(t, A + 0.24, 0.22) - 0.5 * brinco(t, A + 0.14, 0.16), pide = es(t, 5.02, 5.16);
         guy(C.tu, t, 'camerino', x, z, { yaw: PI - 0.42, pose: [[3, 'idle'], [4.74, 'tieso', { dur: 0.24, ant: 0.2 }]], expr: 'educado', at: 'cam', blink: 0, lean: 0.1 * saca + 0.03 * tira, headPitch: 0.05 * es(t, 4.8, 5.0) - 0.05 * tira, headRoll: 0.07 * es(t, 5.26, 5.42), browLift: 8 * es(t, 5.24, 5.36), life: { weight: false } });
         PEGATINA.en(C.tu, 'pecho', { dy: 0.05 });
-        const MA = W3('camerino', 0.1, 1.6, -0.42); agarra(C.tu, -1, MA.clone().add(V(0, 0.02 * tira, 0.35 * (1 - es(t, 4.78, 5.0)))), { shape: 'krPalma', f: [0, 0.05, 1], n: [0.5, -0.8, 0] }, es(t, 4.74, 4.9));
-        const DE = handOf(C.tu, -1).add(V(0.02, -0.03, -0.035));
+        const MA = W3('camerino', 0.1, 1.68, -0.42); agarra(C.tu, -1, MA.clone().add(V(0, 0.05 * tira, 0.35 * (1 - es(t, 4.78, 5.0)))), { shape: 'krPalma', f: [0, 0.05, 1], n: [0.5, -0.8, 0] }, es(t, 4.74, 4.9));
+        const DE = handOf(C.tu, -1).add(V(0.02, -0.03, 0.035));
         C.jefes[0].pide({ dosDedos: { w: DE.clone().add(V(0, 0.16 * (1 - pide), -0.14 * (1 - pide))) } });
-        guy(C.jefes[0], t, 'camerino', -0.1, -1.1, { yaw: 0.42, pose: [[3, 'sujetaMarco'], [4.86, 'dosDedos', { dur: 0.22, ant: 0.2 }]], expr: [[3, 'horror'], [4.96, 'asco', { dur: 0.16 }]], at: t < 5.44 ? DE : W3('camerino', 0.1, 1.95, 0.2), headRoll: -0.1 * es(t, 5.0, 5.2), headYaw: 0.25, life: { weight: false } });
-        guy(C.jefes[1], t, 'camerino', 0.24, -1.04, { yaw: 0.55, pose: 'idle', expr: [[3, 'horror'], [5.06, 'asco', { dur: 0.16 }]], at: W3('camerino', 0.1, 1.85, 0.2), headYaw: 0.1, life: { weight: false } });
+        guy(C.jefes[0], t, 'camerino', -0.1, -1.05, { yaw: 0.42, pose: [[3, 'sujetaMarco'], [4.86, 'dosDedos', { dur: 0.22, ant: 0.2 }]], expr: [[3, 'horror'], [4.96, 'asco', { dur: 0.16 }]], at: t < 5.44 ? DE : W3('camerino', 0.1, 1.95, 0.2), headRoll: -0.1 * es(t, 5.0, 5.2), headYaw: 0.25, life: { weight: false } });
+        C.jefes[1].pide({ sujetaMarco: { marco: m } }); guy(C.jefes[1], t, 'camerino', -0.36, m.position.z - 0.58, { yaw: 0.45, pose: 'sujetaMarco', expr: [[3, 'horror'], [5.06, 'asco', { dur: 0.16 }]], at: W3('camerino', 0.1, 1.85, 0.2), headYaw: 0.55, life: { weight: false } }); C.jefes[1].crouch(0.75); C.jefes[1].hace('sujetaMarco', t, 1, { marco: m }); // (lower than the two hands: the finger is seen against the wall)
       },
     };
   }
@@ -1466,7 +1466,7 @@ export async function build(ctx) {
     const A_ = (RIMA.A ||= {}), { FIJO, brinco, golpe, sitio, via, alPlano } = A_;
     // ---- call · they phone the director... who is next to him
     shots.call = {
-      set: 'despacho', ...FIJO, smooth: false, cam: cam((c) => { const [x, , z] = SIT.despacho.tu, a = cara(C.tu, 'despacho', x, z, { cara: 0.218, sx: 0.43, sy: 0.33, fov: 36 }), d = a.look.clone().sub(a.pos), tr = 0.6 * (1 - es(c.t, 5.85, 7.0)); a.pos.x += tr; a.look.x += 0.25 * tr; return { ...a, look: a.pos.clone().add(d.applyAxisAngle(V(0, 1, 0), -0.05 * es(c.t, 6.42, 6.9))) }; }), focus: () => headW(C.tu),
+      set: 'despacho', ...FIJO, smooth: false, cam: cam((c) => { const [x, , z] = SIT.despacho.tu, a = cara(C.tu, 'despacho', x, z, { cara: 0.218, sx: 0.47, sy: 0.33, fov: 36 }), d = a.look.clone().sub(a.pos), tr = 0.2 * (1 - es(c.t, 5.85, 7.0)); a.pos.x += tr; a.look.x += 0.25 * tr; return { ...a, look: a.pos.clone().add(d.applyAxisAngle(V(0, 1, 0), -0.05 * es(c.t, 6.42, 6.9))) }; }), focus: () => headW(C.tu),
       act(c) {
         const t = c.t, S = SIT.despacho, R1 = 6.0, R2 = 6.22, B = 6.2; c.mark('ring', R1); c.mark('ring', R2); c.mark('bota', B); c.mark('gira1', 6.8);
         // she lifts the boot, takes the phone out and answers at once, on one leg
@@ -1481,10 +1481,10 @@ export async function build(ctx) {
       },
     };
 
-    // her right hand with the yellow marker, tip at T (on the glass); the sleeve goes out of the frame by the left. sale 0-1: it withdraws
-    let man = null; const PINTA = (T, sale) => {
-      if (!man) { const R = C.jefes[1].manos && C.jefes[1].manos.R; if (!R) return; man = prop(R.clone(true)); man.name = 'PINTA'; const q = man.children[0]; q.position.set(0, 0, 0); q.quaternion.identity(); const r = q.children[q.children.length - 1]; r.visible = false; }
-      const v = V(0.75 * sale, -0.5 * sale, -0.25 * sale), P = T.clone().add(v), d = V(0.12, 0.72, -0.68).normalize(), f = V(-0.78, 0.42, 0.42).normalize(), n0 = V(-0.35, -0.75, 0.5), n = n0.addScaledVector(f, -n0.dot(f)).normalize(), Y = f.clone().negate(), Z = n.clone().cross(Y); MARCADOR.pon(P, { dir: d, s: 1.15 });
+    // her right hand with the yellow marker, tip at T (on the glass); the sleeve goes out of the frame by the left (abajo: from below, so that his eyes stay free). sale 0-1: it withdraws
+    let man = null; const PINTA = (T, sale, abajo) => {
+      if (!man) { const R = C.jefes[1].manos && C.jefes[1].manos.R; if (!R) return; man = prop(R.clone(true)); man.name = 'PINTA'; const q = man.children[0]; q.position.set(0, 0, 0); q.quaternion.identity(); const r = q.children[q.children.length - 1]; r.visible = false; const mg = q.children[1]; mg.scale.y = 2.1; mg.position.y = -0.222 * (1 - 2.1); /* the sleeve, longer from the cuff: its end never comes into the frame */ }
+      const v = V(0.75 * sale, -0.5 * sale, -0.25 * sale), P = T.clone().add(v), d = (abajo ? V(0.3, -0.62, -0.72) : V(0.12, 0.72, -0.68)).normalize(), f = (abajo ? V(-0.35, 0.88, 0.32) : V(-0.78, 0.42, 0.42)).normalize(), n0 = V(-0.35, -0.75, 0.5), n = n0.addScaledVector(f, -n0.dot(f)).normalize(), Y = f.clone().negate(), Z = n.clone().cross(Y); MARCADOR.pon(P, { dir: d, s: 1.15 });
       man.visible = true; man.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n, Y, Z)); const g = P.clone().addScaledVector(d, 0.17); man.position.copy(g).addScaledVector(Y, 0.33 * man.scale.y).addScaledVector(n, -0.035);
     };
 
@@ -1503,7 +1503,7 @@ export async function build(ctx) {
         PEGATINA.en(C.tu, 'pecho', { dy: -0.17 });
         if (kT > 0) TRAZO.pon(PT, { ...TU, k: kT }); if (kS > 0) TRAZO.pon(PS, { ...SO, k: kS });
         guy(C.directora, t, 'despacho', -0.62, 2.6, { yaw: PI, pose: 'telefono', expr: 'entusiasmo', life: false });
-        const sale = es(t, 8.2, 8.34), W = t < 7.32 ? PT.clone().add(V(0.3, -0.2, 0)) : punta.clone().add(V(0, 0, -0.02)); C.jefes[1].pide({ telefonoHombro: { libre: 0 } }); if (sale < 1) PINTA(W, sale);
+        const sale = es(t, 8.2, 8.34), W = t < 7.32 ? PT.clone().add(V(0.3, -0.2, 0)) : punta.clone().add(V(0, 0, -0.02)); C.jefes[1].pide({ telefonoHombro: { libre: 0 } }); if (sale < 1) PINTA(W, sale, t >= 7.86);
         const j = sitio(C.jefes[1], 'despacho', Cm, 0.1, 0.745, dG - 0.62); if (t < 8.96) guy(C.jefes[1], t, 'despacho', j.x + 0.62 * es(t, 8.79, 8.95), j.z, { y: j.y - 0.35 * es(t, 8.79, 8.95), yaw: -0.1, pose: 'telefonoHombro', expr: 'corrige', life: { weight: false } });
         chispa(t, headW(C.tu).add(V(-0.2, 0.2, -0.38)), 8.7, { n: 5, r: 0.09, s: 0.13, dur: 0.3, col: '#fff6d8' }); boom(t, 'ting', 0.46, 0.35, 84, 8.7, 0.3, { rot: 0.08 });
       },
@@ -1576,10 +1576,10 @@ export async function build(ctx) {
         for (const s of [-1, 1]) agarra(C.tu, s, LP.clone().add(V(s * (S / 2 - 0.01), 0.05, 0.015).applyQuaternion(rot)), { shape: 'krLibro', f: aT(V(-s * 0.55, 0.7, 0.2).applyQuaternion(rot), q), n: aT(V(-s * 0.2, 0.1, -0.95).applyQuaternion(rot), q) }, es(t, 11.44, 11.5)); }
       boom(t, 'frrr', 0.3, 0.13, 104, D, 0.42, { rot: -0.1 });
     };
-    A_.mesa = (c, t) => {
+    A_.mesa = (c, t) => { const BR = (i) => sin(t * 11 + i * 1.9); // they shout: each fan bobs at his own time
       const P = PG(), emp = golpe(t, V0, 0.2, 0.3, 0.1), k = u01(t, V0 + 0.04, PF), cae = t >= V0 + 0.04, x = P.x - O.casa.x, z0 = P.z - O.casa.z + GRUPO.TU[1], z1 = SIT.casa.grupo[2] + 1.0;
-      GRUPO.pon('enfado', t, P, { tu: false, guy: (i) => ({ fuera: i < 3, life: { weight: false }, lean: (i === 3 || i === 7 ? 0.03 : 0.12 + 0.03 * (i % 3)) * emp }) });
-      for (const i of [1, 2]) { const f = C.fans[i], [gx, gy, gz] = GRUPO.sitio(i, P), kk = es(t, V0 + 0.06, PF); f.pide({ enPie: { abre: 0 } }); guy(f, t, 'casa', gx - O.casa.x - (i === 2 ? 0.2 : 0.16) * kk, gz - O.casa.z - 0.1 * kk, { y: gy, yaw: -0.12 * (gx - P.x) - 0.25 * kk, pose: 'enPie', expr: 'enfado', at: t < V0 + 0.2 ? 'cam' : C.tu, lean: 0.15 * emp, life: { weight: false } }); }
+      GRUPO.pon('enfado', t, P, { tu: false, guy: (i) => ({ fuera: i < 3, life: { weight: false }, lean: (i === 3 || i === 7 ? 0.03 : 0.12 + 0.03 * (i % 3)) * emp + (i === 3 || i === 7 ? 0.012 : 0.045) * BR(i), headPitch: 0.05 * BR(i + 0.5), headRoll: 0.04 * sin(t * 5.5 + i * 2.3) }) });
+      for (const i of [1, 2]) { const f = C.fans[i], [gx, gy, gz] = GRUPO.sitio(i, P), kk = es(t, V0 + 0.06, PF); f.pide({ enPie: { abre: 0 } }); guy(f, t, 'casa', gx - O.casa.x - (i === 2 ? 0.2 : 0.16) * kk, gz - O.casa.z - 0.1 * kk, { y: gy, yaw: -0.12 * (gx - P.x) - 0.25 * kk, pose: 'enPie', expr: 'enfado', at: t < V0 + 0.2 ? 'cam' : C.tu, lean: 0.15 * emp + 0.045 * BR(i), headPitch: 0.05 * BR(i + 0.5), life: { weight: false } }); }
       { const v = es(t, 13.06, 13.24), f = C.fans[0]; f.pide({ enPie: { abre: 0 }, firma: { p: [-0.02, 0.98 + HM, 0.66], traza: u01(t, 12.42, 13.05) } }); guy(f, t, 'casa', x + lerp(0.78, 0.5, v), lerp(z0 - 0.12, z0 - 0.42, v), { yaw: lerp(-1.35, -0.1, v), pose: [[12, 'firma'], [13.06, 'enPie', { dur: 0.16 }]], expr: [[12, 'concentrada'], [13.06, 'enfado', { dur: 0.12 }]], at: t < 13.06 ? null : 'cam', lean: 0.12 * emp, life: { weight: false } }); }
       CAJA.pon(W3('casa', x, 0, lerp(z0 - 0.05, z1 - 0.02, cae ? smooth(k) : 0)), { yaw: 0.06 - 0.2 * es(t, V0 + 0.04, PF) + 0.08 * brinco(t, PF, 0.2) });
       if (!cae) guy(C.tu, t, 'casa', x, z0, { y: HM, yaw: 0, pose: 'mesa', expr: 'resignado', at: 'cam', take: false, blink: t > 12.72 && t < 12.84 ? 1 : 0, headRoll: 0.06 * es(t, 12.86, 13.0), life: { weight: false } });
@@ -1670,13 +1670,13 @@ export async function build(ctx) {
 
     // ---------------------------------------------------------------- vampire · 22.28-24.18 · the one of 24 is retired; the one of 106 gets the job
     shots.vampire = { set: 'sueno', cam: cam((c) => { const x = lerp(-0.62, -0.9, es(c.t, 22.24, 22.9)); return CM('sueno', [x + lerp(1.32, 0.3, es(c.t, 22.2, 24.15)), 0.8, 4.9], [x, 1.85, -1.4], 46); }), hand: 'calm', vary: false,
-      sueno: (t) => ({ foco: [lerp(-0.2, -1.2, es(t, 22.3, 23.1)), -1.1], ataud: es(t, 22.44, 22.8), lluvia: 0 }),
+      sueno: (t) => ({ foco: [lerp(-0.2, -1.2, es(t, 22.3, 23.1)), -1.1], ataud: es(t, 22.4, 22.68), lluvia: 0 }),
       act: (c) => { const t = c.t; c.mark('tapa', 22.48); c.mark('hoguera', 23.35); c.mark('mira1', 23.66);
-        const a = SU.ataud, b = SU.tuAtaud, w = u01(t, 22.7, 23.3), k = smooth(w), x = lerp(a[0], b[0], k), z = lerp(a[2] + 0.1, b[2], k);
+        const a = SU.ataud, b = SU.tuAtaud, w = u01(t, 22.7, 23.3), k = smooth(w), x = lerp(a[0], b[0], k), z = lerp(a[2] + 0.1, b[2], k) - 0.32 * (1 - es(t, 22.57, 22.72));
         yo(c, 'sueno', [x, a[1], z], { yaw: 0.28, pose: 'ataud', walk: w > 0 && w < 1 ? sin(PI * w) : 0, expr: [[21, 'educado'], [23.1, 'galan']], headPitch: -0.05 }, { ataud: { y: -0.04 } });
         const r = SU.rivalVamp, u = SU.autoraVamp; if ('brisa' in C.rival) C.rival.brisa = 0;
-        const fuera = t > 22.5; if (!fuera) C.tu.root.visible = false; else {
-        const g = TARTA.pon(C.tu.ancla ? C.tu.ancla.getWorldPosition(V()) : W3('sueno', x, a[1] + 0.8, z + 0.6), { n: '106', s: 0.76, llama: 1 }); g.updateMatrixWorld(true); for (const l of [-1, 1]) agarra(C.tu, l, g.localToWorld(V(l * 0.385, -0.012, 0.1)), { f: [-l * 0.55, 0.12, 0.83], n: [-l * 0.35, 0.93, 0.05], codo: [l * 0.9, -1, -0.3], shape: 'krPalma' });
+        const fuera = t > 22.47; if (!fuera) C.tu.root.visible = false; else {
+        const con = t > 22.51, g = !con ? null : TARTA.pon(C.tu.ancla ? C.tu.ancla.getWorldPosition(V()) : W3('sueno', x, a[1] + 0.8, z + 0.6), { n: '106', s: 0.76, llama: 1 }); if (g) g.updateMatrixWorld(true); if (g) for (const l of [-1, 1]) agarra(C.tu, l, g.localToWorld(V(l * 0.385, -0.012, 0.1)), { f: [-l * 0.55, 0.12, 0.83], n: [-l * 0.35, 0.93, 0.05], codo: [l * 0.9, -1, -0.3], shape: 'krPalma' });
         CAPA.en(C.tu, { abre: 0.12 + 0.2 * sin(PI * w), viento: 0.3 * sin(PI * w) }); const cm = COLMILLOS.en(C.tu, { s: 1.15, dy: 0 }); if (cm) cm.position.add(V(0.004, -0.1, 0.082).applyQuaternion(cm.quaternion)); }
         if (t > 24.07) for (let i = 0; i < 4; i++) spr('drop', W3('sueno', [-2.45, -1.12, -0.6, 0.66][i], 3.3 - 5.5 * (t - 24.07) - 0.3 * (i % 3), -0.7), 0.15, { col: '#a8d4ff', order: 9 }); // the rain of the next shot gets here first
         const mira = t > 23.56 && t < 23.9; guy(C.rival, t, 'sueno', r[0], r[2], { y: r[1], yaw: -0.18, pose: 'idle', at: mira ? W3('sueno', b[0], 1.5, b[2] + 0.5) : t < 23.56 ? headW(C.tu) : 'cam', expr: [[21, 'modestia'], [23.62, 'extranez']], ...(t > 23.95 ? { blink: 0 } : {}) }); AZUCAR(C.rival, 1);
@@ -1792,7 +1792,7 @@ export async function build(ctx) {
           f.pide({ enPie: { abre: 1 } }); guy(f, t, 'fachada', x, z, { y, yaw: -0.06, at: 'cam', expr: t < 35.62 ? 'grito' : 'flechazo', pose: 'enPie', roll: 0.2 * vu * (1 - ca) });
           const w = vu * (1 - es(t, 35.36, 35.5)); if (w > 0) agarra(f, -1, F0.clone().add(V(lerp(roll, -0.95, ca), lerp(3.32, 2.2, ca), -0.74)), { f: [-0.2, 0.95, -0.2], n: [0, 0, -1], codo: [-1, -0.2, 0], shape: 'grip' }, w); }
         J.pide({ subeHombros: { lado: -1, k: up } });
-        guy(J, t, 'fachada', lerp(0.93, 0.66, up), 0.86, { y: 0.22 * (1 - up), yaw: -0.35 * (1 - up), pose: 'subeHombros', expr: 'pelota', at: t < 35.74 ? CARA0 : 'cam', kneel: 1 - up, headRoll: [[34, 0.1], [35.78, -0.14, { dur: 0.2 }]] });
+        guy(J, t, 'fachada', lerp(0.93, 0.66, up), 0.86, { y: 0, yaw: -0.35 * (1 - up), pose: [[34, 'agachado'], [35.74, 'subeHombros', { dur: 0.2 }]], expr: 'pelota', at: t < 35.74 ? CARA0 : 'cam', kneel: 0, headRoll: [[34, 0.1], [35.78, -0.14, { dur: 0.2 }]] });
         const S = J.hombro(-1).sub(F0);
         guy(T, t, 'fachada', lerp(0, S.x - 0.16, k), lerp(0.3, S.z - 0.08, k), { y: 1.04 * k, at: 'cam', pose: [[34, 'encoge'], [35.74, 'volandas', { dur: 0.2 }]], expr: [[34, 'derrite'], [35.78, 'incredulo']], blink: t > 35.8 ? 0 : undefined });
         PEGATINA.en(T, 'pecho', { txt: 'EDWARD' }); const pie = T.legs[0].boot.getWorldPosition(V()).add(V(0, 0.02, 0.06));
@@ -1824,7 +1824,7 @@ export async function build(ctx) {
         const j = t < 39.73 ? -0.03 * pulse(t, 39.62, 39.69, 39.74) : t < 39.99 ? 0.5 * sin(PI * u01(t, 39.73, 39.99)) : -0.045 * pulse(t, 39.99, 40.03, 40.14), ju = es(t, 39.7, 39.84), M = W3('cabina', ...SIT.cabina.monitor), ac = es(t, 39.08, 39.6), v = t > 39.68, tem = ju * 0.012 * sin(t * 62) * (t > 39.99 ? 1 : 0);
         { const os = 1 - es(t, 39.61, 39.65); LUZ.k({ sun: 1 - 0.4 * os, hemi: 1 - 0.36 * os, rim: 1 - 0.2 * os }); LUZ.mezcla({ hemi: ['#a8f0ff', '#4a6a90', 1.25], rim: ['#8feaff', 2.6] }, 0.8 * pulse(t, 39.6, 39.65, 40.0)); }
         LOOK('21'); T.pide({ cascos: 1, pelo: 1 + 0.4 * ju });
-        SEN(c, T, 'cabina', [lerp(-0.55, -0.26, ju) + tem, j, lerp(0, 0.17, ju)], CA, { yaw: lerp(-0.3, 1.0, ju), at: v ? 'cam' : M, expr: [[39, 'duda'], [39.64, 'susto']], lean: lerp(lerp(0.16, 0.34, ac), -0.06, ju), pose: 'idle', headRoll: -0.12 * ju, blink: t > 39.6 ? 0 : undefined });
+        SEN(c, T, 'cabina', [lerp(-0.55, -0.26, ju) + tem, j, lerp(0, 0.17, ju)], CA, { yaw: lerp(-0.3, 1.0, ju), at: v ? 'cam' : M, expr: [[39, 'duda'], [39.64, 'susto']], lean: lerp(lerp(0.16, 0.34, ac), -0.06, ju), pose: 'idle', headRoll: -0.12 * ju, blink: t > 39.6 ? 0 : undefined }); if (T.cosas.cascos) { T.cosas.cascos.position.y -= 0.045 * (1 - ju); T.cosas.cascos.updateMatrix(); } // (from the side the band came out through the hair)
         B.pide({ auris: 1, idle: {} });
         SEN(c, B, 'cabina', [lerp(0.58, 0.2, ju) + tem, j * 0.94, lerp(0, -0.17, ju)], CA, { yaw: lerp(-0.45, 0.72, ju), at: v ? 'cam' : M, expr: [[39, 'neutro'], [39.64, 'susto']], lean: lerp(lerp(0.14, 0.32, ac), -0.03, ju), headRoll: 0.14 * ju, blink: t > 39.6 ? 0 : undefined });
         if (ju > 0) { const Tt = (x, y, z) => T.torso.localToWorld(V(x, y, z)), Bt = (x, y, z) => B.torso.localToWorld(V(x, y, z)); T.root.updateMatrixWorld(true); B.root.updateMatrixWorld(true); const q = es(t, 39.74, 39.88);
@@ -1850,8 +1850,8 @@ export async function build(ctx) {
         const sb = es(t, 40.84, 41.1), aire = es(t, 41.42, 41.7), plaf = MUELLE(t, 42.48, 0, 1, 3, 0.5), qu = u01(t, 42.28, 42.48);
         LOOK('21'); T.pide({ cascos: 1 });
         SEN(c, T, 'cabina', SIT.cabina.tu, CA, { yaw: 0, at: 'cam', pose: 'idle', expr: [[40, 'triunfo'], [41.5, 'ultratumba'], [42.5, 'susto']], mouth: t > 41.78 && t < 42.4 ? 'voice' : undefined, lean: 0.06 - 0.1 * aire * (1 - es(t, 41.76, 41.84)) + 0.42 * plaf, headPitch: [[40, 0], [41.42, -0.07, { dur: 0.25 }], [41.74, 0.16, { dur: 0.12 }]], blink: t > 41.6 ? 0 : undefined });
-        const q1 = es(t, 42.31, 42.43), q2 = es(t, 42.41, 42.48), px = lerp(lerp(lerp(0.74, TUMBA.x, sb), 0.8, q1), 0.6, q2), py = lerp(lerp(lerp(0.545, TUMBA.y, sb) - 0.02 * sin(PI * sb), 0.33, q1), 0.5, q2) - 0.012 * es(t, 42.05, 42.26);
-        const PG = PAPEL(T, px, py, { rz: lerp(lerp(0.12, TUMBA.rz, sb), -0.4, q1), dz: lerp(lerp(lerp(0.4, 0.24, sb), -0.4, q1), -0.3, q2), mano: 1 - es(t, 42.34, 42.4) });
+        const q1 = es(t, 42.31, 42.43), q2 = es(t, 42.41, 42.48), px = lerp(lerp(lerp(0.74, TUMBA.x, sb), 0.8, q1), 0.6, q2), py = lerp(lerp(lerp(0.545, TUMBA.y, sb) - 0.02 * sin(PI * sb), 0.545, q1), 0.56, q2) - 0.012 * es(t, 42.05, 42.26);
+        const PG = PAPEL(T, px, py, { rz: lerp(lerp(0.12, TUMBA.rz, sb), -0.4, q1), dz: lerp(lerp(lerp(0.4, 0.24, sb), -0.2, q1), -0.3, q2), mano: 1 - es(t, 42.34, 42.4) });
         B.pide({ auris: 1 }); const ba = es(t, 41.82, 42.0); guy(B, t, 'cabina', lerp(-0.56, -0.44, ba), lerp(-0.86, -0.66, ba), { y: 0.42 + 0.05 * sin(PI * es(t, 42.28, 42.48)), yaw: 0.42, at: 'cam', lean: 0.1 * ba + 0.1 * es(t, 42.4, 42.48), expr: [[40, 'media'], [41.8, 'aguanta']] });
         LUZ.k({ sun: 0.82, hemi: 0.84 }); if (ba > 0) { const m = marco2(); LARGO(B, 1, PG.clone().addScaledVector(m.r, 0.275).addScaledVector(m.u, -0.02), 1.6, { f: [-0.75, 0.2, 0.6], n: [-0.2, 0.2, -0.95], codo: [1, -0.7, 0], shape: 'pinch' }, es(t, 42.12, 42.27)); } } };
 
@@ -1917,7 +1917,7 @@ export async function build(ctx) {
     shots.go = { set: 'taller', smooth: false, vary: false, carry: false, hand: 'locked', cam: cam((c) => { const k = es(c.t, 50.12, 50.42); return CM('taller', [3.16, 1.62, -1.28], [lerp(1.2, 1.32, k), 1.42, -3.6], 62); }), taller: { latas: 3, puerta: 1, gente: 0 },
       act: (c) => { const t = c.t, T = C.tu, J = C.jefe, X = 1.85, Z = -2.8; c.mark('fiu', 50.12); LOOK('33'); const k = Math.pow(u01(t, 50.11, 50.4), 1.25), an = es(t, 50.0, 50.1);
         const Gp = W3('taller', X + 0.09, 1.88, Z - 0.19);
-        if (lerp(Z, -8.2, k) > -4.2) { T.pide({}); guy(T, t, 'taller', lerp(X, 1.3, es(k, 0, 0.5)), lerp(Z, -8.2, k) + 0.1 * an * (1 - k), { yaw: PI + 0.3 * (1 - k), at: null, look: [0, 0], pose: 'echaACorrer', expr: 'horrible', y: -0.05 * an * (1 - k), ...(k > 0.02 ? { run: 1 } : {}) }); T.root.updateMatrixWorld(true); const m = marco2(); PEGATINA.pon(handOf(T, 1).addScaledVector(m.u, 0.13).addScaledVector(m.f, 0.03), { txt: 'BATMAN', vieja: 1, q: m.q, rz: 0.2 }); }
+        if (lerp(Z, -8.2, k) > -4.2) { T.pide({}); guy(T, t, 'taller', lerp(X, 1.3, es(k, 0, 0.5)), lerp(Z, -8.2, k) + 0.1 * an * (1 - k), { yaw: PI + 0.3 * (1 - k), at: null, look: [0, 0], pose: 'echaACorrer', expr: 'horrible', y: -0.05 * an * (1 - k) - lerp(0.62, 0.3, u01(t, 50.13, 50.2)) * es(t, 50.1, 50.13), ...(k > 0.02 ? { run: 1 } : {}) }); T.root.updateMatrixWorld(true); const m = marco2(); PEGATINA.pon(handOf(T, 1).addScaledVector(m.u, 0.13).addScaledVector(m.f, 0.03), { txt: 'BATMAN', vieja: 1, q: m.q, rz: 0.2 }); }
         J.pide({ sorbo: { k: es(t, 49.9, 50.15), vaho: 1 } }); guy(J, t, 'taller', 0.95, -3.0, { yaw: PI - 0.9, pose: 'sorbo', expr: 'calma', at: null, look: [0.3, 0] });
         if (t < 50.12) GORRA.pon(Gp, { yaw: PI }); else GORRA.queda(t, 50.12, Gp, { yaw: PI });
         if (t > 50.18) puff(t, W3('taller', X - 0.1, 0.12, Z - 0.5), 50.18, { n: 9, s: 0.34, r: 0.8, dur: 0.34 }); boom(t, 'fiu', 0.7, 0.44, 112, 50.15, 0.34, { rot: -0.08 }); } };
@@ -1934,12 +1934,12 @@ export async function build(ctx) {
     // the bucket in the world: P = his place, d = in front of him (his yaw), and its label always towards the camera
     const cubo = (c, x, y, z, yaw, d, o = {}) => CUBO.pon(W3('sala', x + sin(yaw) * d + (o.dx || 0), y, z + cos(yaw) * d + (o.dz || 0)), { yaw: o.gira ?? 0, s: 0.86, lleno: 1, ...o });
     const agacha = (c, x, o = {}) => { const t = c.t, f = t * 2.9, p = paso(t), y = 0.075 * abs(sin(PI * f)) * p + (o.y || 0), yw = o.yaw ?? -PI / 2 + 0.6; lk('21'); pd(C.tu, { agachado: { cubo: 0.5 } }); guy(C.tu, t, 'sala', x, -1.25, { y, yaw: yw, pose: 'agachado', expr: o.expr || 'corte', roll: 0.05 * sin(PI * f) * p, at: o.at ?? null, headYaw: o.headYaw, headPitch: o.headPitch, headRoll: o.headRoll, look: o.look }); cubo(c, x, 0.36 + y, -1.25, yw, 0.62, { gira: o.gira ?? yw }); if (o.asa) { const B = W3('sala', x + sin(yw) * 0.62, 0.36 + y, -1.25 + cos(yw) * 0.62); agarra(C.tu, -1, B.clone().add(V(0.21, 0.02, -0.1)), { shape: 'open', f: [0.2, 0.4, 0.9], n: [-0.9, 0.1, 0.3] }, 1); agarra(C.tu, 1, B.clone().add(V(-0.12, 0.05, 0.2)), { shape: 'open' }, 1); } PEGATINA.en(C.tu, 'pecho', { txt: 'EDWARD' }); };
-    shots.cinema = { set: 'sala', cine: (t) => (t < 54.3 ? { epoca: 2008, luces: 0.12, pantalla: 1, filas: 4, libres: [3, 2, 1, 0, -1, -2, -3], letras: false } : { epoca: 2008, luces: 0.1, pantalla: 1, filas: 1, libres: 'todas', dibujo: { boca: es(t, 54.82, 54.9) * (t > 55.95 ? 1 - es(t, 56.0, 56.1) : 0.65 + 0.35 * abs(sin(t * 9))), palabras: u01(t, 55.21, 55.31) + u01(t, 55.6, 55.7) + u01(t, 55.89, 55.99) } }),
+    shots.cinema = { set: 'sala', cine: (t) => (t < 54.3 ? { epoca: 2008, luces: 0.12, pantalla: 1, filas: 4, libres: [3, 2, 1, 0, -1, -2, -3], letras: false } : { epoca: 2008, luces: 0.1, pantalla: 1, filas: 1, libres: 'todas', dibujo: { boca: es(t, 54.82, 54.9) * (t > 55.95 ? 1 - es(t, 56.0, 56.1) : 0.65 + 0.35 * abs(sin(t * 9))), palabras: u01(t, 55.05, 55.15) + u01(t, 55.6, 55.7) + u01(t, 55.89, 55.99) } }),
       cam: cortes((c) => { const t = c.t; if (t < 54.3) { const x = XC(t); return CM('sala', [x, 0.95, -6.7], [x, 1.18, 0], 40); } const k = es(t, 54.3, 55.6); return CM('sala', [0, lerp(3.0, 2.62, k), lerp(6.9, 6.1, k)], [0, lerp(1.34, 1.3, k), -10], 44); }, 54.3),
       act: (c) => { const t = c.t, x = XT(t); if (t < 54.3) { CORTINA(1 + u01(t, 53.07, 53.24)); c.mark('proyector', 53.1); c.mark('perdon', 53.4); c.mark('rodillas', 53.8);
           for (const [i, s] of ROW) { if (abs(s - XC(t)) > 2.15) continue; const k = g01(x - 0.35 - s, 0.85); enFila(c, i, s, { kn: k, expr: 'embobada', guy: { headRoll: 0.16 * g01(x - s, 1.0) * (s % 2 ? 1 : -1), headPitch: -0.12 * k } }); }
           agacha(c, x, { yaw: -PI / 2 - 0.75, expr: 'corte', headYaw: -0.35, headPitch: -0.35, gira: PI + 0.25, asa: 1 }); }
-        else { c.mark('boca', 54.86); c.mark('bond1', 55.21); c.mark('james', 55.6); c.mark('bond2', 55.89); for (const [i, s] of ROW) if (abs(s) < 2.2) enFila(c, i, s, {}); agacha(c, x, { expr: 'corte', yaw: lerp(-PI / 2 - 0.3, -PI, es(t, 55.75, 56.05)), headPitch: -0.12 * es(t, 55.97, 56.2) }); } } };
+        else { c.mark('boca', 54.86); c.mark('bond1', 55.05); c.mark('james', 55.6); c.mark('bond2', 55.89); for (const [i, s] of ROW) if (abs(s) < 2.2) enFila(c, i, s, {}); agacha(c, x, { expr: 'corte', yaw: lerp(-PI / 2 - 0.3, -PI, es(t, 55.75, 56.05)), headPitch: -0.12 * es(t, 55.97, 56.2) }); } } };
     // ------------------------------------------------ appear: he springs up in the middle of the beam, with somebody else's name over his head
     const YA = (t) => PI * es(t, 57.78, 58.32); // the turn of appear and years: one function, a quarter at the cut (58.05)
     const XY = (t) => -0.2 * es(t, 59.78, 59.98); // he steps aside, once
@@ -1971,24 +1971,21 @@ export async function build(ctx) {
     shots.surgeon = { set: G, dofScale: 0.25, vary: false, carry: false, galeria: (t) => ({ escalera: XE(t), brisa: 0 }),
       cam: cam((c) => { const t = c.t, x = XE(t), L = W3(G, S.escalon[0] + 0.14, altoCara(C.cirujano) + 0.8, -0.36), P = MONOCULO.suyo(C.cirujano) || L, k = -0.02 * es(t, 61.95, 62.3) + 1.02 * outq(u01(t, 62.3, 62.74), 1.7), H = V(x, S.escalon[1] + altoCara(C.cirujano), S.escalon[2]).add(W3(G, 0, 0, 0)), a = aim(P.clone().lerp(H, 0.9 * es(t, 62.32, 62.54)), { d: 0.49 * Math.pow(10.4, k), az: 0, fov: 40, sx: lerp(0.57, 0.33, es(t, 62.36, 62.75)), sy: lerp(0.42, 0.33, k) }), b = CM(G, [x + 0.62, 2.45, 4.3], [x + 0.7, 2.12, -1.5], 42), q = es(t, 62.45, 63.05); return { pos: a.pos.clone().lerp(b.pos, q), look: a.look.clone().lerp(b.look, q), fov: lerp(a.fov, b.fov, q), roll: 0 }; }),
       act: (c) => { const t = c.t, x = XE(t), E = S.escalon, gir = es(t, 62.72, 62.98); c.mark('ojo', 61.96); c.mark('escalera', 63.0); [63.36, 63.62, 63.9].forEach((q) => c.mark('clicclac', q)); c.mark('favorito', 64.1); BLANCO(1 - es(t, 61.92, 62.05));
-        const T = S.marcas.map((p) => W3(G, ...p)), u = PASO(t), kP = u + 1, R0 = W3(G, x + 0.74, 0.98, -0.75), R1 = W3(G, x + 0.98, 1.02, -0.75), H = u >= 0 ? ANDA(T, u) : COMPAS.puntas(R0.lerp(T[0], kP).add(V(0, 0.16 * sin(PI * kP), 0)), R1.lerp(T[1], kP).add(V(0, 0.34 * sin(PI * kP), 0.1 * sin(PI * kP)))), n = t < 63.34 ? 0 : t < 63.62 ? 1 : t < 63.9 ? 2 : 3;
-        guy(C.cirujano, t, G, x, E[2], { y: E[1], yaw: 0.38 * gir, at: t < 62.72 ? 'cam' : null, pose: 'idle', expr: [[61, 'concentrado'], [63.4, 'desden'], [63.56, 'concentrado'], [63.68, 'desden'], [63.86, 'concentrado'], [64.1, 'extasis']], headYaw: gir * 0.26, headPitch: gir * (n === 3 && t > 64.1 ? -0.16 * popK(t, 64.1, 0.25) : 0.08 * pulse(t, 63.36, 63.44, 63.6) + 0.08 * pulse(t, 63.62, 63.7, 63.88)), look: t < 62.6 ? [lerp(-0.32, 0.22, es(t, 62.03, 62.09)) , lerp(0.12, -0.05, es(t, 62.03, 62.09))] : [0.5 * gir, -0.05], blink: t < 62.9 ? 0 : undefined });
-        sinCompas(C.cirujano); if (H && H.isVector3) agarra(C.cirujano, 1, u >= 0 ? IZQ : H.clone().add(V(-0.02, -0.16, 0.05)).lerp(V(T[0].x + 0.18, T[0].y + 0.3, T[0].z + 0.05), es(kP, 0.4, 1)), { shape: 'fist' }, es(t, 62.72, 62.98));
+        const T = S.marcas.map((p) => W3(G, ...p)), u = PASO(t), kP = u + 1, R0 = W3(G, x + 0.62, 1.12, -0.75), R1 = W3(G, x + 0.86, 1.16, -0.75), H = u >= 0 ? ANDA(T, u) : COMPAS.puntas(R0.lerp(T[0], kP).add(V(0, 0.16 * sin(PI * kP), 0)), R1.lerp(T[1], kP).add(V(0, 0.34 * sin(PI * kP), 0.1 * sin(PI * kP)))), n = t < 63.34 ? 0 : t < 63.62 ? 1 : t < 63.9 ? 2 : 3;
+        guy(C.cirujano, t, G, x, E[2] + 0.12, { y: E[1], yaw: 0.38 * gir, at: t < 62.72 ? 'cam' : null, pose: 'idle', expr: [[61, 'concentrado'], [63.4, 'desden'], [63.56, 'concentrado'], [63.68, 'desden'], [63.86, 'concentrado'], [64.1, 'extasis']], headYaw: gir * 0.26, headPitch: gir * (n === 3 && t > 64.1 ? -0.16 * popK(t, 64.1, 0.25) : 0.08 * pulse(t, 63.36, 63.44, 63.6) + 0.08 * pulse(t, 63.62, 63.7, 63.88)), look: t < 62.6 ? [lerp(-0.32, 0.22, es(t, 62.03, 62.09)) , lerp(0.12, -0.05, es(t, 62.03, 62.09))] : [0.5 * gir, -0.05], blink: t < 62.9 ? 0 : undefined });
+        sinCompas(C.cirujano); if (H && H.isVector3) agarra(C.cirujano, 1, u >= 0 ? IZQ : H.clone().add(V(-0.02, -0.16, 0.05)).lerp(V(T[0].x + 0.18, T[0].y + 0.3, T[0].z + 0.05), es(kP, 0.4, 1)), { shape: 'fist' }, es(t, 62.2, 62.5));
         bicho(C.bicho, W3(G, ...S.bicho), 0, {}); } };
     // rank: the podium. The surgeon in front, lower, with his compass standing between the two faces like a metronome: you, him, you… him
-    let MANO = null; const AG = (t) => 0.4 * es(t, 66.02, 66.22); // he melts: down on his knees, the coat on the floor
+    const PX = (t) => 0.78 * es(t, 66.02, 66.36); // he melts: a skip to the left, out of the way of the two faces
     const CX = 0.9, TU = [CX - 0.66, 0, -0.35], ME = [CX + 0.68, 0, -0.42], CI = [CX, 0, 0.95], CAMR = (v, q = 1) => CM(G, [CX + 0.1 * v, lerp(2.86, 3.05, q), lerp(5.55, 6.4, q)], [CX + 0.03 * v, lerp(1.7, 1.62, q), 0], 42);
     const OSC = (t) => (t < 64.95 ? lerp(-0.34, -0.5, outq(u01(t, 64.6, 64.95), 2)) : t < 65.86 ? -0.5 * cos((t - 64.95) * PI / 0.3) : lerp(0.5, 0.56, popK(t, 65.89, 0.2))); // < 0 at you (left of the picture), > 0 at the chin
-    // his coat on the floor when he goes down on his knees: a puddle of white cloth (it hides where the coat meets the tiles)
-    const CHARCO = (() => { const g = prop(new THREE.Group()); g.name = 'CHARCO'; g.add(bld((b) => { for (let i = 0; i < 11; i++) { const a = i * TAU / 11; b.ball(1, i % 2 ? '#f4f1ee' : '#e9e6ea', 0.3 * cos(a), 0.0, 0.2 * sin(a), 0.17, 0.05 + 0.012 * (i % 3), 0.15, 14); } b.ball(1, '#f4f1ee', 0, 0, 0, 0.34, 0.06, 0.25, 16); }, 0.012)); return { pon(P, k) { if (k < 0.05) return; g.visible = true; g.position.copy(P); g.position.y += 0.035; g.scale.set(lerp(0.75, 1.12, k), k, lerp(0.75, 1.12, k)); } }; })();
-    shots.rank = { set: G, hand: 'locked', vary: false, carry: false, galeria: (t) => ({ brisa: pulse(t, 65.9, 66.05, 66.35), escalera: -3.3, cordon: es(t, 66.84, 66.98), ...(t > 66.52 && MANO ? { mano: MANO } : {}) }), cam: cam((c) => CAMR(-OSC(c.t) / 0.42 * (c.t < 65.89 ? 1 : 0.4), es(c.t, 64.4, 66.5))),
+    shots.rank = { set: G, hand: 'locked', vary: false, carry: false, galeria: (t) => ({ brisa: pulse(t, 65.9, 66.05, 66.35), escalera: -3.3, cordon: es(t, 66.84, 66.98) }), cam: cam((c) => CAMR(-OSC(c.t) / 0.42 * (c.t < 65.89 ? 1 : 0.4), es(c.t, 64.4, 66.5))),
       act: (c) => { const t = c.t, w = OSC(t), k = es(t, 66.3, 66.5); [64.95, 65.25, 65.55].forEach((q) => c.mark('tictac', q)); c.mark('metronomo', 64.95); c.mark('extasis', 65.89); c.mark('felicita', 66.38); c.mark('cordon', 66.72); lk('33');
         guy(C.menton, t, G, ME[0], ME[2], { yaw: -0.12, at: 'cam', pose: [[64, 'idle'], [65.9, 'perfilBueno'], [66.4, 'agradece']], expr: [[64, 'posado'], [65.95, 'modesto'], [66.4, 'encantado']] });
-        pd(C.tu, { felicita: { lado: 1, k: t < 66.6 ? es(t, 66.28, 66.38) : 1 - 0.7 * pulse(t, 66.6, 66.68, 66.76), x: 0.52, y: 0.42, z: 0.12 } }); guy(C.tu, t, G, TU[0] + 0.46 * es(t, 66.12, 66.36), TU[2], { yaw: lerp(0.12, 0.42, k), at: k > 0.5 ? null : 'cam', pose: [[64, 'idle'], [66.24, 'felicita']], blink: 0, expr: [[64, 'educado'], [65.95, 'neutro'], [66.3, 'educado']], look: k > 0.5 ? [0.7, 0.2] : t > 65.9 ? [0.85, 0] : undefined, lean: 0.06 * k });
+        pd(C.tu, { pelo: 0.35, felicita: { lado: 1, k: t < 66.6 ? es(t, 66.28, 66.38) : 1 - 0.7 * pulse(t, 66.6, 66.68, 66.76), x: 0.52, y: 0.42, z: 0.12 } }); guy(C.tu, t, G, TU[0] + 0.46 * es(t, 66.12, 66.36), TU[2], { yaw: lerp(0.12, 0.42, k), at: k > 0.5 ? null : 'cam', pose: [[64, 'idle'], [66.24, 'felicita']], blink: 0, expr: [[64, 'educado'], [65.95, 'neutro'], [66.3, 'educado']], look: k > 0.5 ? [0.7, 0.2] : t > 65.9 ? [0.85, 0] : undefined, lean: 0.06 * k });
         if (k > 0) { const H = W3(G, ME[0] - 0.21, 1.24 + 0.09 * (1 - es(t, 66.32, 66.38)) + 0.09 * pulse(t, 66.42, 66.47, 66.52), ME[2] + 0.2); agarra(C.tu, 1, H, { shape: 'flat', f: [0.8, -0.1, 0.5], n: [0, -1, 0.1], codo: [0.6, -0.8, -0.2] }, k * (1 - es(t, 66.8, 66.95))); }
-        guy(C.cirujano, t, G, CI[0] - 0.35 * AG(t), CI[2], { y: CI[1] - AG(t), yaw: 0, at: 'cam', pose: 'idle', expr: t < 65.86 ? 'concentrado' : 'extasis', headYaw: 0.35 * w, headRoll: 0.12 * w, lean: -0.04 }); sinCompas(C.cirujano);
-        CHARCO.pon(W3(G, CI[0] - 0.35 * AG(t), 0, CI[2]), AG(t) / 0.4);
-        const wc = 1.75 * w, P = W3(G, CI[0] - 0.35 * AG(t) + 0.2 * w, 1.1 - AG(t), CI[2] + 0.44); COMPAS.pon(P, { rz: PI - wc, ang: 0.16, s: 0.6 }); const baja = es(t, 66.08, 66.26); if (baja > 0) COMPAS.pon(P, { rz: PI - lerp(wc, 2.75, baja), ang: lerp(0.16, 0.05, baja), s: 0.6 }); agarra(C.cirujano, -1, P.clone().add(V(-0.03, -0.02, 0)), {}, 1); { const kc = es(t, 66.52, 66.72), ti = es(t, 66.84, 66.98), M = W3(G, CI[0] + 0.4, 1.46 - 0.36 * ti, CI[2] + 0.02); if (kc > 0) agarra(C.cirujano, 1, M, {}, kc); MANO = kc > 0 ? W3(G, 0.86, 1.85, -1.38).lerp(M, kc).add(V(0, 0.1 * sin(PI * kc), 0)) : null; } } };
+        guy(C.cirujano, t, G, CI[0] - PX(t), CI[2], { y: CI[1] + 0.07 * sin(PI * u01(t, 66.02, 66.36)), yaw: 0.25 * es(t, 66.1, 66.4), at: 'cam', pose: 'idle', expr: t < 65.86 ? 'concentrado' : 'extasis', headYaw: 0.35 * w, headRoll: 0.12 * w, lean: -0.04 }); sinCompas(C.cirujano);
+        const wc = 1.75 * w, P = W3(G, CI[0] - PX(t) + 0.2 * w, 1.1, CI[2] + 0.44); COMPAS.pon(P, { rz: PI - wc, ang: 0.16, s: 0.6 }); const baja = es(t, 66.08, 66.26); if (baja > 0) COMPAS.pon(P, { rz: PI - lerp(wc, TAU - 0.75, es(t, 66.36, 66.64)), ang: lerp(0.16, 0.05, baja), s: 0.6 }); agarra(C.cirujano, -1, P.clone().add(V(-0.03, -0.02, 0)), {}, 1); } };
         // the two bosses, one at each side, holding the mirror; m: how much they look towards the other frame
     C.jefes.sujetan = (t, F, m, baja = 0) => { [[0, -0.9, 1], [1, 0.88, -1]].forEach(([i, x, l]) => { pd(C.jefes[i], { sujetaMarcoLado: { marco: F, lado: l } }); guy(C.jefes[i], t, G, x, S.espejo[2] + 0.1, { y: i ? -baja : 0, yaw: 0, at: 'cam', pose: 'sujetaMarcoLado', expr: 'pelota', headYaw: lerp(-0.2 * l, 0.55, m) }); C.jefes[i].root.rotation.z = -l * (i ? 0.14 : 0.12); C.jefes[i].hace && C.jefes[i].hace('sujetaMarcoLado', t, 1, { marco: F, lado: l }); }); };
     // winner: the cloth falls and it is you, in a mirror held together with tape
@@ -2009,19 +2006,19 @@ export async function build(ctx) {
       return (k) => { if (k <= 0 || k >= 1) return; const f = marco2(), w = f.w(D), sc = w * 1.12 / 1, L = (W2 * sc + w * 1.5) / 2 / w; g.visible = true; g.position.copy(f.at(0.5 + lerp(-L, L, k), 0.5 - 0.02 * sin(PI * k), D)); g.quaternion.copy(f.q); g.scale.set(sc, max(sc, f.h(D) * 1.2 / H2), sc); g.rotateZ(-0.16); }; })();
     const RY = () => { lk('33'); if (!C.rival.falso) { const L = C.rival.looks; if (L && L.r20 && L.base && L.r20.bodySec !== L.base.bodySec) { for (const k of ['bodySec', 'body', 'outfit', 'legK']) L.r20[k] = L.base[k]; } C.rival._apply('base'); /* 2020: his beard, and the same raw jersey as in 2007 */ C.rival.baseLook = 'r20'; } };
     shots.second = { set: (c) => (c.t < MAN ? G : 'camerino'), hand: 'locked', vary: false, carry: false, galeria: (t) => (t < 69.42 ? { tela1: 0, brisa: es(t, 67.95, 68.3), cortina2: 1 - es(t, 68.7, 68.95), escalera: -3.3 } : { tela1: 0, cortina2: 0, brisa: 0.6 * (1 - es(t, 70.2, 70.36)), escalera: -3.3 }),
-      cam: cortes((c) => { const t = c.t; if (t < 69.42) return CAMS2.second(es(t, 67.95, 68.85)); const k = lerp(0.285, 0.4, es(t, 70.45, 70.95)); return t < MAN ? RIMA.espejo(t, { set: G, P: S.espejo, cara: k }) : RIMA.espejo(t, { cara: k }); }, 69.42, MAN),
+      cam: cortes((c) => { const t = c.t; if (t < 69.42) return CAMS2.second(es(t, 67.95, 68.85)); const k = lerp(0.273, RIMA.CARA, es(t, 70.45, 70.95)); return t < MAN ? RIMA.espejo(t, { set: G, P: S.espejo, cara: k }) : RIMA.espejo(t, { cara: k }); }, 69.42, MAN),
       act: (c) => { const t = c.t; c.mark('brisa3', 68.0); c.mark('cortina2', 68.74); c.mark('saluda3', 69.1); c.mark('cinta', 69.6); c.mark('end', 70.1); c.mark('flequillo', 70.36); c.mark('manga', 70.52); c.mark('cristalito2', 70.96); c.mark('galan2', 71.1); RY();
         if (t < 69.42) { // ---- the breeze arrives, and takes the curtain away
           const k = es(t, 68.76, 68.95); pd(C.tu, { pelo: 1, viento: 0.6 * es(t, 67.98, 68.2) }); guy(C.tu, t, G, S.dentro[0], S.dentro[2], { y: S.dentro[1], at: 'cam', expr: [[66, 'derrite'], [68.05, 'duda']], look: [0.7 * es(t, 68.1, 68.25), 0] });
           const F = ESPEJO.pon(W3(G, ...S.espejo), { vidrio: 'remendado', luces: (i) => 0.75 + 0.25 * sin(t * 14 + i * 2), edward: 1 }); if (t < 68.8) C.jefes.sujetan(t, F, es(t, 68.05, 68.25), 0.66 + 1.3 * es(t, 68.5, 68.74));
-          if (t > 68.62) { pd(C.rival, { medalla: { k: MUELLE(t, 69.04, 0, 1, 2, 0.6) } }); guy(C.rival, t, G, lerp(S.rival[0], S.rivalFuera[0], k), lerp(S.rival[2], S.rivalFuera[2], k), { y: S.rival[1], yaw: -0.3, at: 'cam', pose: 'medalla', blink: 0, expr: [[68, 'neutro'], [68.98, 'anuncio']], headRoll: 0.08 * es(t, 69.05, 69.2) }); BRISA(C.rival, t, { k: 1.2, n: 4 }); } }
+          if (t > 68.62) { pd(C.rival, { medalla: { k: MUELLE(t, 69.04, 0, 1, 2, 0.6) } }); guy(C.rival, t, G, lerp(S.rival[0], S.rivalFuera[0], k), lerp(S.rival[2], S.rivalFuera[2], k), { y: S.rival[1], yaw: -0.3, at: 'cam', pose: 'medalla', blink: 0, expr: [[68, 'neutro'], [68.98, 'anuncio']], headRoll: 0.08 * es(t, 69.05, 69.2) }); BRISA(C.rival, t, { k: 1.2, n: 0 }); } }
         else if (t < MAN) { // ---- three in the mirror; one pull and he is alone
           const P = S.espejo, y = P[1] - RIMA.P[1], x = P[0], z = P[2], tir = u01(t, 69.86, 70.1), ke = 0.3 * es(t, 69.44, 69.6) + 0.7 * tir * tir * tir, zas = Math.pow(u01(t, 69.98, 70.13), 1.8), pl = es(t, 70.33, 70.4);
           pd(C.tu, { pelo: t < 70.34 ? 1.05 + 0.05 * sin(t * 7) : MUELLE(t, 70.34, 1.05, 0.12, 2.6, 0.3), viento: 0.5 * (1 - es(t, 70.2, 70.36)), manga: { v: 0.8, r: 0.07, x: -0.1, y: 0.6 } });
-          guy(C.tu, t, G, x - 0.25 + 0.2 * es(t, 70.12, 70.4), z - 0.42, { y, at: 'cam', pose: [[69, 'idle'], [70.42, 'manga']], expr: [[69, 'derrite'], [69.72, 'educado'], [70.02, 'oh'], [70.36, 'chasco']], blink: 0, look: t < 70.05 ? [0.5 * es(t, 69.66, 69.76), 0] : undefined, headYaw: 0.28 * es(t, 70.0, 70.1) * (1 - es(t, 70.22, 70.34)), headPitch: 0.05 * pl });
+          guy(C.tu, t, G, x - 0.25 + 0.2 * es(t, 70.12, 70.4), z + RIMA.TU[2], { y, at: 'cam', pose: [[69, 'idle'], [70.42, 'manga']], expr: [[69, 'derrite'], [69.72, 'educado'], [70.02, 'oh'], [70.36, 'chasco']], blink: 0, look: t < 70.05 ? [0.5 * es(t, 69.66, 69.76), 0] : undefined, headYaw: 0.28 * es(t, 70.0, 70.1) * (1 - es(t, 70.22, 70.34)), headPitch: 0.05 * pl });
           if (zas < 1) { guy(C.rival, t, G, x + 0.43 + 1.7 * zas, z - 0.98, { y: y + 0.13 - 0.1 * zas, at: zas > 0 ? null : 'cam', yaw: 0.5 * zas, pose: 'idle', expr: [[69, 'anuncio'], [69.94, 'sorpresa']], blink: 0, lean: -0.3 * zas }); C.rival.brisa = 1.2;
-            pd(C.autora, { engancha: { k: ke, rival: C.rival, hacia: 1, agacha: 0 } }); guy(C.autora, t, G, x + 0.2 + 1.8 * zas, z - 0.3, { y: y + 1.62 - 0.76 * altoCara(C.autora), size: 0.76 * s0De(C.autora), at: null, yaw: 0.05, headYaw: 0.12, headPitch: -0.2, look: [0.35, 0.8], blink: 0, pose: 'engancha', expr: [[69, 'embobada'], [69.88, 'picara']] }); }
-          ESPEJO.pon(W3(G, ...P), { vidrio: 'remendado', luces: 1, dedos: 1, edward: 1, ex: -0.26, ey: 0.34, es: 0.7 }); }
+            pd(C.autora, { engancha: { k: ke, rival: C.rival, hacia: 1, agacha: 0 } }); guy(C.autora, t, G, x + 0.22 + 1.8 * zas, z - 0.48, { y: y + 1.62 - 0.76 * altoCara(C.autora), size: 0.76 * s0De(C.autora), at: null, yaw: 0.05, headYaw: 0.12, headPitch: -0.2, look: [0.35, 0.8], blink: 0, pose: 'engancha', expr: [[69, 'embobada'], [69.88, 'picara']] }); }
+          ESPEJO.pon(W3(G, ...P), { vidrio: 'remendado', luces: 1, dedos: 0, edward: 1, ex: -0.26, ey: 0.34, es: 0.7 }); }
         else { const s = es(t, 70.98, 71.1); RIMA.pose(c, { k: 0, pelo: lerp(0.9, 1, es(t, 70.9, 71.2)), expr: [[-3, 'educado'], [71.08 - RIMA.FIN, 'galan']], guy: { blink: 0, pose: [[-3, 'manga'], [71.06 - RIMA.FIN, 'peina', { dur: 0.3 }]], headRoll: -0.05 * (1 - es(t, 71.05, 71.4)) } }); chispa(t, ESPEJO.punto(W3('camerino', ...RIMA.P), 0, 0.3, 1.42, 0.06), 70.96, { n: 8, r: 0.12, s: 0.1, dur: 0.24, col: '#fff6d8', top: true }); void s; }
         MANGA(u01(t, 70.5, 70.9)); } };
   }

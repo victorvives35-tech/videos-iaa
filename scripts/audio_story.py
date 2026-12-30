@@ -25472,7 +25472,7 @@ def score_edward():
         "verguenza1": 37.32, "tapa2": 37.95, "dedos2": 38.36, "bu": 39.62, "salto2": 39.74, "mejilla1": 41.10, "aire2": 41.42, "batman1": 42.01, "plaf2": 42.48, "arena": 42.70,
         "cara1": 43.75, "cara2": 44.32, "ok": 44.95, "movil": 45.62, "sollozo": 45.80, "guino": 46.18, "sorbo": 47.03, "latas": (47.74, 47.84, 47.95), "pupilas": 48.32, "rip3": 48.74,
         "pillado": 49.20, "horrible2": 49.52, "fiu": 50.12, "letrero1": 51.64, "pose2": 51.74, "chist": 52.34, "cortina1": 52.86, "proyector": 53.10, "perdon": 53.40, "rodillas": 53.80,
-        "boca": 54.86, "bond1": 55.21, "james": 55.60, "bond2": 55.89, "muelle": 56.69, "deslumbra": 57.02, "gira2": 57.80, "carrito": 58.27, "anos": 58.50, "foco1": 59.26,
+        "boca": 54.86, "bond1": 55.05, "james": 55.60, "bond2": 55.89, "muelle": 56.69, "deslumbra": 57.02, "gira2": 57.80, "carrito": 58.27, "anos": 58.50, "foco1": 59.26,
         "esquiva": 59.80, "caza2": 60.05, "letrero2": 60.41, "palomitas3": 60.44, "uy2": 61.10, "destello": 61.74, "ojo": 61.96, "escalera": 63.00, "clicclac": (63.36, 63.62, 63.90),
         "favorito": 64.10, "tictac": (64.95, 65.25, 65.55), "metronomo": 64.95, "extasis": 65.89, "felicita": 66.38, "cordon": 66.72, "tela": 67.00, "olaluz": 67.35, "brisa3": 68.00,
         "cortina2": 68.74, "saluda3": 69.10, "cinta": 69.60, "end": 70.10, "flequillo": 70.36, "manga": 70.52, "cristalito2": 70.96, "galan2": 71.10}
@@ -25523,7 +25523,7 @@ def score_edward():
     MAJOR = (67, 72, 76, 74, 81, 79, 71, 72)                                       # the same tune, standing up straight
     CL = ka_cut("clap", 0.0, 0.2, 0.08)
     CLAPS = [CL, pitch(CL, 1.4), pitch(CL, -1.6)]
-    pz = lambda m, d=0.26: fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(d * SR)].copy(), 0.05)
+    pz = lambda m, d=0.26: fade_in(fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(d * SR)].copy(), 0.05), 0.0015)  # (1.5 ms of ramp: the sample starts on a step, and it ticked)
 
     def cemb(x, m, t, d=0.2, g=0.6, pan=-0.2):
         place(x, hi_cemb(m, r3(d), 0.5), t, g, pan)
