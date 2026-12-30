@@ -1,0 +1,69 @@
+[
+ {
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[sneezes loudly] ¡AAACHÍS!",
+  "at": 0.05,
+  "trim_db": 3
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[bored civil servant, flat] Jesús.",
+  "af": "highpass=f=160,lowpass=f=2600",
+  "trim_db": 1
+ },
+ {
+  "v": "lqp",
+  "text": "Estás solo en casa."
+ },
+ {
+  "v": "lqp",
+  "text": "Lo más recomendable es decir «gracias», y no abrir el armario, porque dentro hay un señor de Cuenca, montado en un flamenco, con una cabra que es su abogada."
+ },
+ {
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[confused, scared] ¿Usted quién es?"
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[bored civil servant, dry] ¿Tiene cita?"
+ },
+ {
+  "v": "lqp",
+  "text": "Y todo tiene una explicación: una inglesa estuvo novecientos setenta y seis días seguidos estornudando, un millón de veces solo el primer año, y alguien tuvo que decirle «Jesús»."
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[tired, hoarse, sad] Pues fui yo."
+ },
+ {
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[confused] ¿Y el flamenco?"
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[bored civil servant, dry] Está de prácticas.",
+  "trim_db": 2
+ },
+ {
+  "v": "lqp",
+  "text": "Así que lo más probable es que te quedes sin sofá, y con un puesto fijo."
+ },
+ {
+  "v": "M9RTtrzRACmbUzsEMq8p",
+  "text": "[goat bleating] ¡Beeeeeeee!"
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[dry, translating] Dice que firme aquí."
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[sneezes loudly] ¡AAACHÍS!",
+  "trim_db": 3
+ },
+ {
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[resigned, flat, bored] Jesús.",
+  "af": "highpass=f=160,lowpass=f=2600"
+ }
+]

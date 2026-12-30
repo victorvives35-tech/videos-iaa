@@ -1,0 +1,137 @@
+[
+ {
+  "i": 0,
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[sneezes loudly] ¡AAACHÍS!",
+  "t0": 0.04,
+  "t1": 1.44,
+  "w0": 0,
+  "w1": 0
+ },
+ {
+  "i": 1,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[bored civil servant, flat] Jesús.",
+  "t0": 1.7,
+  "t1": 2.43,
+  "w0": 1,
+  "w1": 1
+ },
+ {
+  "i": 2,
+  "v": "lqp",
+  "text": "Estás solo en casa.",
+  "t0": 2.684,
+  "t1": 3.794,
+  "w0": 2,
+  "w1": 5
+ },
+ {
+  "i": 3,
+  "v": "lqp",
+  "text": "Lo más recomendable es decir «gracias», y no abrir el armario, porque dentro hay un señor de Cuenca, montado en un flamenco, con una cabra que es su abogada.",
+  "t0": 4.047,
+  "t1": 12.238,
+  "w0": 6,
+  "w1": 34
+ },
+ {
+  "i": 4,
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[confused, scared] ¿Usted quién es?",
+  "t0": 12.484,
+  "t1": 13.564,
+  "w0": 35,
+  "w1": 37
+ },
+ {
+  "i": 5,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[bored civil servant, dry] ¿Tiene cita?",
+  "t0": 13.812,
+  "t1": 14.552,
+  "w0": 38,
+  "w1": 39
+ },
+ {
+  "i": 6,
+  "v": "lqp",
+  "text": "Y todo tiene una explicación: una inglesa estuvo novecientos setenta y seis días seguidos estornudando, un millón de veces solo el primer año, y alguien tuvo que decirle «Jesús».",
+  "t0": 14.802,
+  "t1": 24.949,
+  "w0": 40,
+  "w1": 68
+ },
+ {
+  "i": 7,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[tired, hoarse, sad] Pues fui yo.",
+  "t0": 25.259,
+  "t1": 26.039,
+  "w0": 69,
+  "w1": 71
+ },
+ {
+  "i": 8,
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[confused] ¿Y el flamenco?",
+  "t0": 26.292,
+  "t1": 27.452,
+  "w0": 72,
+  "w1": 74
+ },
+ {
+  "i": 9,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[bored civil servant, dry] Está de prácticas.",
+  "t0": 27.723,
+  "t1": 28.953,
+  "w0": 75,
+  "w1": 77
+ },
+ {
+  "i": 10,
+  "v": "lqp",
+  "text": "Así que lo más probable es que te quedes sin sofá, y con un puesto fijo.",
+  "t0": 29.216,
+  "t1": 32.639,
+  "w0": 78,
+  "w1": 93
+ },
+ {
+  "i": 11,
+  "v": "M9RTtrzRACmbUzsEMq8p",
+  "text": "[goat bleating] ¡Beeeeeeee!",
+  "t0": 32.877,
+  "t1": 34.277,
+  "w0": 94,
+  "w1": 94
+ },
+ {
+  "i": 12,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[dry, translating] Dice que firme aquí.",
+  "t0": 34.567,
+  "t1": 35.587,
+  "w0": 95,
+  "w1": 98
+ },
+ {
+  "i": 13,
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[sneezes loudly] ¡AAACHÍS!",
+  "t0": 35.846,
+  "t1": 36.516,
+  "w0": 99,
+  "w1": 99
+ },
+ {
+  "i": 14,
+  "v": "VS8EG6AwAt596OVil44L",
+  "text": "[resigned, flat, bored] Jesús.",
+  "t0": 36.796,
+  "t1": 37.576,
+  "w0": 100,
+  "w1": 100
+ }
+]

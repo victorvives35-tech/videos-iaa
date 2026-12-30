@@ -102,3 +102,4 @@
   - coma ~0,18 s; dos puntos o antes de que hable otro ~0,25 s; fin de frase ~0,34 s (~0,30 antes de «Porque»); antes del remate de un chiste ~0,40 s; nunca más de 0,42 s.
   - Dentro de una cifra larga, un respiro de ~0,10 s donde la voz baje sola. Donde la voz no baja, no se abre un hueco.
   - Lo hace `voice_tight.py` (ajustes en `tight.json`, «beats») y lo comprueba `qa.py`, que avisa de las largas y de las demasiado cortas.
+- Más sin sentido (30-dic-2026, el usuario, tras el vídeo 187 `secreto`: «haz otro pero más sin sentido, estilo Lo Que Pasa»). Desde el vídeo 188. Interpretación de Claude: subir el absurdo sin perder el hilo: una premisa imposible en un momento cotidiano, contada muy en serio; cosas que no pegan entre sí y que nadie comenta (un flamenco de becario, una cabra abogada); una «explicación» con un dato real que explica aún menos; detalles imposibles de fondo que cambian en cada plano; y un final que da la vuelta al principio (bucle).
