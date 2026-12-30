@@ -396,3 +396,6 @@ En común (lectura de Claude): una persona de tu vida (madre, novia, crush, abue
 
 ### Vídeos 179-181 (serie «El hombre más tonto del mundo»)
 Pasados el 25-dic-2026 a otra sesión y a la rama claude/hombre-mas-tonto, y borrados de aquí a petición del usuario. El siguiente vídeo de esta sesión es el 182, en el estilo Lo Que Pasa.
+
+### #189 `mesa` (30-dic-2026)
+Mirados antes: los más vistos de Lo Que Pasa («Si tu novia te dice "te quiero"…», 1,5 M; «Tu madre te da las buenas noches…», 1,2 M; «si tu madre te pide bajar la basura no hay que meterla a ella en la bolsa», 574 mil) y los últimos (seis-siete en Nochevieja; capricornio y submarino con sauna). Tipo de idea elegido: orden de madre entendida al pie de la letra. Premisa propia: «recoge la mesa» = ir a recogerla al colegio. `jesus` (#188) no hizo gracia; su versión corta en 3D (`estornudo`) se descartó antes de construirla.

@@ -1,0 +1,74 @@
+[
+ {
+  "i": 0,
+  "v": "lqp",
+  "text": "¿Sabías que si tu madre te dice:",
+  "t0": 0.04,
+  "t1": 1.73,
+  "w0": 0,
+  "w1": 6
+ },
+ {
+  "i": 1,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[shouting from the kitchen, angry Spanish mother] ¡Recoge la mesa!",
+  "t0": 1.901,
+  "t1": 3.201,
+  "w0": 7,
+  "w1": 9
+ },
+ {
+  "i": 2,
+  "v": "lqp",
+  "text": "Lo más recomendable es quitar los platos, y no ir a recogerla al colegio?",
+  "t0": 3.459,
+  "t1": 7.229,
+  "w0": 10,
+  "w1": 23
+ },
+ {
+  "i": 3,
+  "v": "lqp",
+  "text": "Porque la mesa saca un diez, hace los deberes, y nunca contesta.",
+  "t0": 7.44,
+  "t1": 10.825,
+  "w0": 24,
+  "w1": 35
+ },
+ {
+  "i": 4,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[moved, crying of happiness] ¡Ay, la hija que yo quería!",
+  "t0": 11.073,
+  "t1": 13.286,
+  "w0": 36,
+  "w1": 41
+ },
+ {
+  "i": 5,
+  "v": "lqp",
+  "text": "Así que lo más probable es que te quedes sin cama, y sin cena.",
+  "t0": 13.524,
+  "t1": 16.534,
+  "w0": 42,
+  "w1": 55
+ },
+ {
+  "i": 6,
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "text": "[scared, small voice, begging] ¡Mamá, soy yo!",
+  "t0": 16.777,
+  "t1": 17.987,
+  "w0": 56,
+  "w1": 58
+ },
+ {
+  "i": 7,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[cold, dry, very serious] Las mesas no hablan.",
+  "t0": 18.208,
+  "t1": 20.048,
+  "w0": 59,
+  "w1": 62
+ }
+]
