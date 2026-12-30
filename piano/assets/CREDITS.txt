@@ -35,3 +35,8 @@ Poly Haven texture rocky_terrain_02 | CC0 | https://polyhaven.com/a/rocky_terrai
 Poly Haven texture sand_01 | CC0 | https://polyhaven.com/a/sand_01
 Poly Haven hdri kloofendal_48d_partly_cloudy_puresky | CC0 | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
 Poly Haven hdri piazza_bologni | CC0 | https://polyhaven.com/a/piazza_bologni
+Poly Haven texture floor_tiles_06 | CC0 | https://polyhaven.com/a/floor_tiles_06
+Poly Haven texture yellow_stone_wall | CC0 | https://polyhaven.com/a/yellow_stone_wall
+Poly Haven texture velour_velvet | CC0 | https://polyhaven.com/a/velour_velvet
+Poly Haven texture stacked_stone_wall | CC0 | https://polyhaven.com/a/stacked_stone_wall
+Poly Haven texture thatch_roof_angled | CC0 | https://polyhaven.com/a/thatch_roof_angled
