@@ -25,7 +25,7 @@ function frame(time){let i=shots.findIndex(s=>time<s.t0+s.d);if(i<0)i=shots.leng
     else if(tr==='iris'){const k=t/td;if(k<.45){plain(p,p.d);iris(1-k/.45)}else{plain(s,t);iris((k-.45)/.55)}}
   }else plain(s,t);
   E.set(c);E.finish()}
-function iris(q){c.save();c.fillStyle=E.INK;c.beginPath();c.rect(0,0,W,H);c.arc(W/2,H/2,Math.max(1,1150*q*q),0,7,true);c.fill();c.restore()}
+function iris(q){c.save();c.fillStyle=E.INK;c.beginPath();c.rect(0,0,W,H);c.moveTo(W/2+Math.max(1,1150*q*q),H/2);c.arc(W/2,H/2,Math.max(1,1150*q*q),0,7,true);c.fill();c.restore()}
 module.exports={shots,X};
 const [,,cmd,...a]=process.argv;
 if(require.main===module)(async()=>{const {loadImage}=require('@napi-rs/canvas');E.bg={};if(cmd!=='len'&&cmd!=='audio'){for(const f of fs.readdirSync(__dirname+'/bg'))if(f.endsWith('.jpg'))E.bg[f.slice(0,-4)]=await loadImage(__dirname+'/bg/'+f);E.paper=await loadImage(__dirname+'/bg/paper.png')}
