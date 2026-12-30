@@ -1,0 +1,154 @@
+# The suitcase
+a1|You're sitting in a bus station when you notice a suitcase, with nobody next to it.
+a2|You wait ten minutes. Nobody comes. So you open it, just to look for a name tag.
+a3|There is no name tag. There is, however, ten million dollars.
+a4|In cash. No note, no owner, and no cameras pointing your way.
+a5|So now you've got one job. Spend ten million dollars, without anybody asking where it came from.
+a6|And that should be pretty easy, right? People spend money all day long. Some of them are terrible at it, and they still manage.
+a7|Well, unfortunately, you've already got a problem. You can't lift it.
+a8|Ten million dollars in hundred dollar bills is a hundred thousand pieces of paper, and every one of them weighs about a gram.
+a9|That's a hundred kilos, or two hundred and twenty pounds. You're not carrying a suitcase. You're carrying a newborn elephant.
+a10|And the movies have been lying to you. That slim silver briefcase the villain slides across the table? It holds about one million.
+a11|Ten million needs something closer to a fridge. And if your money was in twenties, it would weigh over a thousand pounds, so you'd need to take the bus as well.
+a12|So you drag it home. It takes four hours, two wheels, and most of your spine.
+# Hiding it
+b1|First, you should probably count it. At one bill per second, without stopping to eat, sleep, or blink, that takes almost twenty eight hours.
+b2|You get to forty one thousand, six hundred and twelve, the doorbell rings, and you have to start again.
+b3|Stacked up, it makes a tower about thirty six feet tall. That's a three story building, made entirely of evidence.
+b4|So where do you hide it? Under the mattress is the classic choice, and it actually fits. Spread out flat, it only lifts your bed about two inches.
+b5|Which is great, until you remember that paper has natural enemies. Water. Fire. Mold. And mice, who do not care whose face is on it.
+b6|Pablo Escobar had so much cash that, according to his brother, about ten percent of it was written off every year, because rats kept eating it.
+b7|His brother also said they spent two and a half thousand dollars a month, just on rubber bands.
+b8|The good news is, if your money does get damaged, the U.S. government can actually replace it, as long as you still have more than half of each bill.
+b9|The bad news is, you have to send in the pieces, and explain what happened. And, a mouse ate my ten million dollars, is the kind of letter people frame.
+b10|There's also an enemy you can't see. If prices rise three percent a year, your mattress loses about three hundred thousand dollars of value in the first year.
+b11|You'd be getting robbed, at home, every single night, by math.
+b12|So you can't just sit on it. You've got to spend it.
+# Spending small
+c1|Let's start small. You go to the supermarket, and you pay in cash. Nobody looks at you twice.
+c2|You do the same thing next week, and the week after. Two hundred dollars of groceries, every week, in cash. It's perfect. It's invisible.
+c3|There's just one small problem. At this speed, it'll take you nine hundred and sixty one years to finish the suitcase.
+c4|If you wanted to be done by today, you'd have had to start shopping in the year ten sixty five. Which is before hundred dollar bills, before America, and before aisles.
+c5|So you speed it up. You pay for everything in cash. Food, clothes, gas, haircuts, the dentist.
+c6|The average American household spends around seventy eight thousand dollars a year. Even if every cent of that came out of the suitcase, it would last you about a hundred and twenty eight years.
+c7|You'd die with most of it left, and your grandchildren would inherit a very heavy problem.
+c8|And hundreds are awkward. You try to buy a coffee with one, and the man behind the counter holds it up to the light, like he's looking for a broken bone.
+c9|He checks the watermark. He checks the strip. He checks you.
+c10|The bill is real. It's your face that looks fake.
+c11|So small is safe, but small takes forever. You need to buy something big.
+# Something big
+d1|So you walk into a car dealership, and you point at the red one. Ninety thousand dollars. The salesman asks how you'd like to pay.
+d2|You put a plastic bag on the table.
+d3|He's not shocked. He's delighted. He shakes your hand, he offers you a coffee, and then, he takes out a form.
+d4|In the United States, any business that receives more than ten thousand dollars in cash has to report it to the government. It's called Form 8300, and it wants your name, your address, and your job.
+d5|You look at the box that says, occupation. You write, bus passenger.
+d6|It's the same at the jewelry store, and the boat shop, and with the man who sells pianos. Everybody loves your money, and everybody has the form.
+d7|So you have a very clever idea. What if you never go over ten thousand? You pay nine thousand nine hundred today, nine thousand nine hundred tomorrow, and nobody has to report anything.
+d8|Congratulations. You've just invented a crime.
+d9|Well, you didn't invent it. It's called structuring, and splitting up your cash to dodge the report is illegal all by itself. Even if the money is completely clean.
+d10|You can get up to five years in prison, which is a surprising result for paying in small, polite amounts.
+d11|In fact, nine thousand nine hundred is one of the most suspicious numbers there is. It's the financial version of whistling while you walk past a policeman.
+# The bank
+e1|Fine. What about the bank? That's where money lives. Banks love money.
+e2|You push the suitcase through the doors, and the whole lobby goes quiet.
+e3|The cashier asks how much you'd like to deposit. You say, all of it.
+e4|Same rule. Anything over ten thousand in cash, and the bank files a report. That's not automatically a problem. Banks file millions of them every year.
+e5|But there's a second report, and that one's worse. It's called a suspicious activity report. And the bank isn't allowed to tell you they've filed it.
+e6|So the cashier smiles. The manager smiles. The security guard smiles. And you have never been less comfortable in your life.
+e7|Then they ask you one question, very gently. Where did this money come from?
+e8|You could say you've been saving. But you're twenty five, so that's four hundred thousand dollars a year, since the day you were born.
+e9|You could say you won it. But casinos and lotteries keep records.
+e10|You could say you inherited it. But then somebody has to have died, and your grandmother is standing right there. She's in the line. She's waving.
+e11|So you pick up your two hundred and twenty pounds, and you leave, as casually as anyone has ever left a bank while sweating through a coat.
+# The casino
+f1|Okay. Casinos. Nobody asks questions in a casino. It's dark, it's loud, and there's never a clock.
+f2|The plan is simple. Swap the cash for chips, play a little, swap the chips back, and tell everybody you won.
+f3|You're not the first person to think of this. You're not even the first person today.
+f4|Casinos follow the same kind of rules as banks. More than ten thousand in cash in a day, and they file a report.
+f5|And there's a camera above every table, watching you buy a million dollars in chips, and place one bet. On red. For five dollars.
+f6|So you decide to look natural, and actually play. The trouble is, American roulette keeps about five cents of every dollar you bet.
+f7|If you ran the whole suitcase through the wheel just once, you'd expect to lose more than half a million dollars.
+f8|And if you kept going round, the casino would slowly eat the entire thing. Technically, you've solved it. You've spent ten million dollars. And all you own is a voucher for the buffet.
+f9|So let's pretend you didn't do that.
+# The car wash
+g1|Now, this is usually the part where somebody in a movie buys a car wash.
+g2|The idea is, you open a business where people pay in cash. You mix your money in with the real money, and you say business is good.
+g3|But do the math. At fifteen dollars a wash, ten million dollars is six hundred and sixty six thousand, six hundred and sixty seven cars.
+g4|Even if you pretended to wash a hundred a day, every single day, it would take you eighteen years.
+g5|Eighteen years of inventing cars. You'd run out of colors.
+g6|And investigators can count. They look at how much water you used. They look at how much soap. They sit outside in a van, with a sandwich, and they count the cars.
+g7|On Tuesday, you reported a hundred washes. They saw two. And one of them was the van.
+g8|This is money laundering, and it can get you up to twenty years in prison. So your choice is eighteen years washing cars that don't exist, or twenty years in a room that does.
+g9|And here's the ridiculous part. If it worked, you'd have to pay tax on it. You'd be paying the government for the privilege of lying to it.
+# The tax office
+h1|Which brings us to the scariest character in this story. It isn't the police. It isn't the mafia. It's the tax office.
+h2|Al Capone ran organized crime in Chicago for years, and what finally put him in prison was his taxes. He got eleven years.
+h3|And the I.R.S. has thought about your situation. It has thought about every situation.
+h4|Its official guide says that if you steal something, you have to report its value as income in the year you stole it. Unless you give it back that same year.
+h5|That is a real rule. Somewhere out there is a very honest thief, with a very organized folder.
+h6|And yes, there's a case about finding money, too. In 1957, a couple bought a used piano for fifteen dollars. Seven years later, they were cleaning it, and they found four thousand, four hundred and sixty seven dollars inside.
+h7|They paid tax on it, changed their minds, asked for the tax back, and ended up in court against the United States of America. They lost.
+h8|So found money is income. On ten million dollars, the federal bill is roughly three point seven million.
+h9|Which means you never really had ten million. You had six point three, and a babysitting job.
+# Whose money is it?
+i1|But let's say you ignore all that. There's another question you've been avoiding. Whose money is it?
+i2|Nobody forgets ten million dollars. You forget an umbrella. You forget a birthday.
+i3|So either it belongs to someone very careless, or it belongs to someone who is having a very bad week, and who knows exactly which bus station they were in.
+i4|There's been a man in a gray coat outside your building since Thursday. He might be a criminal. He might be a detective. He might be waiting for a bus.
+i5|And the money itself could be talking. Every bill has a serial number. If somebody wrote those numbers down, each one is a tiny tracking device, with Benjamin Franklin on it.
+i6|In 1932, a famous ransom was paid in bills with recorded serial numbers. The man who had them spent them carefully for more than two years. Then, he bought some gas.
+i7|The attendant thought the bill looked odd, so he wrote the car's license plate on it. And that was it. That was the whole mistake. One tank of gas.
+i8|Then there's D. B. Cooper, who jumped out of a plane in 1971 with two hundred thousand dollars, and was never found.
+i9|Nine years later, an eight year old boy was playing on a riverbank, and he dug up five thousand eight hundred dollars of it. The rest has never turned up. Anywhere.
+i10|So even the man who got away with it, as far as anyone can tell, never got to buy a sandwich.
+# Running away
+j1|So you panic, and you decide to leave the country. Somewhere warm. Somewhere with no forms.
+j2|There's actually no limit on how much cash you can take out of the United States. You just have to declare it, if it's more than ten thousand. On a form.
+j3|They followed you. The forms followed you.
+j4|If you don't declare it, they can take it. All of it. And a hundred kilos of paper shows up pretty well on an X ray.
+j5|You could try wearing it. But you'd look like a sofa with a passport.
+j6|You could buy a boat. But the boat shop had the form, remember? So, you paddle.
+j7|And let's say you make it. Desert island. White sand. Ten million dollars.
+j8|There is nothing to buy. You offer a crab a hundred dollars for his rock. He wants two hundred.
+j9|It turns out money is only worth something when there are other people around who want it.
+# Telling someone
+k1|So you go home, and you discover the worst part of being secretly rich. You can't tell anyone.
+k2|You want to quit your job. But people who quit their jobs usually have to explain why.
+k3|You want to buy your mother a house. But she'd ask how. And she'd ask in that voice.
+k4|So you tell one friend. Just one. He promises to take it to his grave.
+k5|He tells his girlfriend. She tells her sister. Her sister has a podcast.
+k6|By Friday, you've got nine cousins. On Thursday, you had two.
+k7|Everybody needs a loan. Everybody has an idea for a restaurant.
+k8|And you're still eating noodles in the dark, next to ten million dollars, because you're worried the lights look expensive.
+k9|You haven't slept in weeks. You've given the mouse a name.
+k10|So let's add up what you've actually spent. Six weeks of groceries, one coffee, and five dollars on red. After six weeks as a multi millionaire, you've spent one thousand, two hundred and fourteen dollars.
+# The boring answer
+l1|So is there any way to actually keep it? There is. And it's the one thing you haven't tried.
+l2|You hand it in.
+l3|I know. It sounds like losing. But finders keepers isn't really the law. In a lot of places, if you find something valuable, you have to give it a chance to go home.
+l4|In New York, for example, if you find something worth twenty dollars or more, you've got ten days to turn it in.
+l5|Then the police hold on to it. The more it's worth, the longer they wait. For anything worth five thousand dollars or more, that's three years.
+l6|And if nobody comes forward and proves it's theirs, it can go to the person who found it. Legally. With a receipt.
+l7|And think about who's going to claim it. The owner has to walk into a police station, and explain why they left ten million dollars at a bus stop.
+l8|One man does try. They ask him what color the suitcase is. He says, suitcase colored.
+l9|And honesty has a better record than you'd think. In 2013, a homeless man in Boston found a backpack with around forty two thousand dollars in cash and traveler's checks, and he handed it straight to the police.
+l10|A complete stranger read about it, and started a collection for him. It raised more than a hundred thousand dollars.
+l11|He got more for giving it back than there was in the bag.
+l12|So, you wait. One year. You get a haircut.
+l13|Two years. The mouse gets married.
+l14|Three years. The man in the gray coat finally leaves. It turns out, he really was waiting for a bus.
+l15|And then one Tuesday morning, the phone rings. Nobody claimed it. It's yours.
+# Rich, technically
+m1|So you finally get your ten million. And standing right next to it is our old friend, from the tax office.
+m2|About three point seven million goes to the federal government. New York State takes around a million more. And if you live in the city, the city would like a word as well.
+m3|You're left with a little under five million dollars.
+m4|It's less than half. But it's yours. You can walk into the bank, and the cashier smiles, and this time it's just a normal smile.
+m5|You can buy the car. The salesman takes out the form, and you fill it in so happily that he starts to worry.
+m6|And at four percent interest, five million dollars pays you around two hundred thousand a year, before tax, without ever touching the pile.
+m7|That's more than double what the average household spends. For doing nothing. For being the most boring millionaire in history.
+m8|So, could you spend ten million dollars without anybody asking where it came from? No. Not really.
+m9|Everything that makes money useful, the banks, the shops, the other people, is exactly what makes it impossible to hide.
+m10|The trick was never hiding the money. The trick was having a boring answer when somebody asks.
+m11|So you take some of it out, just once, in a suitcase, just to look at it. And you sit down in the bus station, to wait for your ride home.
+m12|The bus comes. You get on. You find a seat by the window. And then you get the strange feeling that you've forgotten something.
+m13|And back in the station, somebody notices a suitcase, with nobody next to it.

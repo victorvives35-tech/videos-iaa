@@ -1,0 +1,3 @@
+#!/bin/bash
+# parallel contact sheets: sheet.sh id id ...
+n=$#; h=$(((n+3)/4)); i=0; while [ $# -gt 0 ]; do node film.js sheet build/sh$i.jpg "${@:1:h}" & shift $(( $#<h ? $# : h )); i=$((i+1)); done; wait
