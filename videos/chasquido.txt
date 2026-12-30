@@ -1,0 +1,46 @@
+# «Vengadores: Endgame» (Anthony y Joe Russo, 2019), la batalla final: ni Thanos ni Iron Man podían chasquear los dedos. Tú eres Josh Brolin, el actor de Thanos. Lo eligió el usuario
+# (30/12/2026): «haz el de Endgame», «muy parecido a la peli, la batalla final». Ni la voz ni las tarjetas dicen nombres de actores: solo su papel. Los nombres reales van aquí y en la descripción.
+# Datos (extractos del buscador y Wikipedia, 30/12/2026). Confianza entre paréntesis:
+# 1. El actor de Thanos no sabe chasquear bien (alta): «On Film... with Kevin McCarthy», 19/8/2025; Fortress of Solitude, CBR. Lo dice riéndose («vuelve toda la vergüenza»): estilo indirecto.
+# 2. Los dedales (alta): Georgia Tech, J. R. Soc. Interface, 17/11/2021, inspirado en Thanos: «no podría haber chasqueado por sus dedos con armadura de metal» (EurekAlert, NPR). Hablaban de
+#    Thanos: se dice «con guante de metal», nunca «con el de Iron Man». «Su conclusión»: va atribuido.
+# 3. Seis señores en mallas (alta): el supervisor de efectos, en Marvel.com («maybe six guys»), los de la gran carga; en otras partes hubo más. Por eso la tarjeta «LA GRAN CARGA».
+# 4. El pijama y la cara en un palo, para que los demás tuvieran adónde mirar (alta): fxguide, SlashFilm. No consta en la toma del chasquido: «en el rodaje».
+# 5. Los dedos que atraviesan la palma en «Yo soy inevitable» (alta): fallo de efectos que llegó a los cines; se lo enseñaron al supervisor de Weta en Corridor Crew (2020); ComicBook, CinemaBlend.
+# 6. Llora y «¡es buenísimo!» (alta): libro oficial The Story of Marvel Studios (2021); ScreenRant, Business Insider. La idea ya existía: «sentenciado» recoge «ahí supimos que había que hacerlo».
+# 7. La mano vacía ante la pantalla verde (alta): fotos y vídeo que publicó el propio actor de Iron Man en 2019 (AV Club, IndieWire, Yahoo, ScreenRant; visto otra vez el 30/12). La «media armadura»
+#    y el pantalón vaquero NO se han confirmado: ni en la voz ni en la imagen.
+# 8. «Sin metal, sí puede» une 2 y 7: la unión es nuestra.
+# 9. El foro (alta): r/thanosdidnothingwrong, 9/7/2018 (después de Infinity War): más de 300.000 expulsados al azar, la mayor expulsión de Reddit; el vídeo con el actor chasqueando lo publicaron los
+#    directores; cayó Anthony Russo y su hermano Joe se salvó (Wikipedia, The Verge, ComicBook, GamesRadar). Decir «un foro de fans», no «Reddit». «Publican», nunca «te lo piden».
+# YA CONTADO, fuera: quién propuso la frase, que fue lo último rodado, el plató de la prueba (ironman); el funeral, los secretos (boda).
+# IMAGEN: dentro de la batalla, con diseños NUESTROS (armaduras, guante, criaturas, naves, campo): nada de la A, del círculo de luz en el pecho, del guantelete dorado con gemas, del escudo, del martillo
+# ni de los portales redondos. Reparto, decorados y planos: videos/chasquido.plan.md.
+@engine: story
+@story: chasquido
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.08
+@tempo: 1.1
+@stability: 0.45
+@style: 0.45
+@music: epica
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+@motor: 3
+
+{cam:hook}{card:title}En *Vengadores: Endgame*, ni *Thanos* {cam:hookb}ni *Iron Man* pueden... {cam:hookc}[surprised] ¡*chasquear* los *dedos*!{pause:-0.15}
+{cam:you!}{card:name}Tú, el actor de *Thanos*, te mueres de *vergüenza*: {cam:ask}los fans te piden el chasquido... {cam:fail}[surprised] ¡y no te *sale*!{pause:-0.15}
+{cam:lab!}¿Y *Iron Man*? {cam:lab2}{card:study}Unos científicos lo prueban con *dedales*. {cam:lab3}Su conclusión: con guante de *metal*... [surprised] ¡es *imposible*!{pause:-0.15}
+{cam:duel}[serious] Entonces, en la batalla *final*... {cam:duel2}[curious] ¿cómo chasquea *Iron Man*?{pause:-0.15}
+{cam:army!}En el rodaje, todo tiene *truco*: tu ejército... {cam:army2}{card:army}[mischievously] ¡son *seis* señores en mallas! {cam:pajama}Y tú vas en *pijama*, {cam:stick}con la cara de Thanos en un *palo*... {cam:stick2}[mischievously] ¡y le hablan al *palo*!{pause:-0.15}
+{cam:inev!}Tu gran momento: {cam:inev2}[deep voice] «Yo soy... *inevitable*». {cam:snap1}Chasqueas... {cam:glitch}{card:glitch}[surprised] ¡y hasta los *efectos* fallan! {cam:glitch2}Los dedos te *atraviesan* la mano... {cam:glitch3}[mischievously] ¡y así llega a los *cines*!{pause:-0.15}
+{cam:dirs!}{card:dirs}A Iron Man, los dos *directores* le cuentan su final: {cam:dirs2}[whispers] chasquea... y *muere*. {cam:cry}Él *llora*... {cam:cry2}y suelta: [excited] «¡Es *buenísimo*!». {cam:sent}¡*Sentenciado*!{pause:-0.1}
+{cam:kneel!}De rodillas, te contesta: {cam:kneel2}[serious] «Y yo... soy...{pause:+0.25} {cam:iam}*Iron Man*». {cam:snap2}Chasquea.{pause:+0.15} {cam:strip!}Y ahora, quítale los *efectos*: {cam:green}una pantalla verde... {cam:hand}[surprised] ¡y la mano *vacía*!{pause:-0.1}
+{cam:bare}Sin metal, sí *puede*: {cam:bare2}{card:hand}[excited] ¡salva el universo a mano *limpia*!{pause:-0.15}
+{cam:forum!}¿Y *tu* chasquido? {cam:forum2}{card:forum}Un foro de fans de Thanos decide *imitarlo*: {cam:half}[mischievously] ¡echar a la *mitad*... {cam:random}al *azar*! {cam:video}Los dos directores publican un vídeo: {cam:video2}[surprised] ¡*tú*, chasqueando los *dedos*!{pause:-0.15}
+{cam:dust!}Y esa vez *funciona*: {cam:dust2}{card:count}más de *trescientos mil* expulsados... {cam:end}[mischievously] y entre ellos, {cam:end2}¡*uno* de los dos *directores*!
