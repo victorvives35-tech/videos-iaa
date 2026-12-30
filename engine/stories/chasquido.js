@@ -131,7 +131,7 @@ const TARDE = { name: [5.40, 6.95, 'pop'], study: [11.10, 12.60, 'sobria'], army
 const td = (id, html, cls = '') => `<div class="tarde ${cls}" id="tarde-${id}">${html}</div>`;
 const CARDS = {
   title: { html: `<div class="tt">VENGADORES:<br>ENDGAME</div>`, cls: 'title', style: 'left:0; top:66px; width:1080px', anim: 'pop', hold: true, dur: 1.2 }, // whole on frame 0; motor 3 takes it away at 1.2 s
-  name: { html: td('name', `<i>TÚ</i><b class="m">THANOS, SIN EFECTOS</b>`), cls: 'loc', style: 'left:44px; top:92px' },
+  name: { html: td('name', `<i>TÚ</i><b class="m">EL ACTOR DE THANOS</b>`), cls: 'loc', style: 'left:44px; top:92px' },
   study: { html: td('study', `<i class="ficha">ESTUDIO DE 2021</i>`), cls: 'loc', style: 'left:44px; top:104px' },
   army: { html: td('army', `<b class="s">LA GRAN CARGA</b>`, 'cen'), cls: 'loc', style: 'left:0; top:110px; width:1080px' },
   glitch: { html: `<i>2019</i><b class="s">FALLO REAL</b>`, cls: 'loc', style: 'left:44px; top:92px', anim: 'pop', delay: 2.22, dur: 1.05, hold: true }, // it comes out with the real mistake, the fingers: 33.75-34.80
