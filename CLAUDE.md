@@ -105,6 +105,11 @@ también como capítulo de un vídeo largo.
   importantes. **La música nunca tapa la voz**: el mezclador (`voice_priority` en `scripts/audio_story.py`)
   mantiene la música ≥15 dB y los efectos ≥8 dB por debajo de la voz mientras se habla. Máster a -14 LUFS.
 
+- **Los nombres se entienden solos** (el usuario, 30/12/2026: «el Edward no se entiende», en la primera frase): antes de renderizar,
+  `python3 scripts/voice_check.py build/X`. Transcribe suelta cada palabra clave y cada nombre (la frase entera engaña: el transcriptor lo adivina por el
+  contexto). Lo que salga MAL se vuelve a grabar (otra toma o `@alias` con la grafía española: `Edward=Éduard`), sobre todo en el gancho; ningún
+  `{pause:-x}` pega una palabra importante a la anterior.
+
 ## Antes de entregar (obligatorio)
 1. `STEMS=1 python3 scripts/audio_story.py build/X` y `python3 scripts/qa.py build/X output/X.mp4`: arreglar
    todo lo que marque (voz tarde, pausas, planos largos, negros, congelados, silencios, voz tapada, sonoridad).

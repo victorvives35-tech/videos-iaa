@@ -37,6 +37,8 @@
 @motor: 3
 @alias: DVD=deuvedé
 
+# VOZ RETOCADA A MANO (30/12): tres «Edward» regrabados (0,86 · 4,30 · 24,1 s: se oían «word») y «¡James Bond!» retrasado 0,21 s. No volver a ejecutar tts.mjs sobre build/edward.
+
 {cam:hook}{card:title}En *Crepúsculo*,{pause:-0.35} *Edward*...{pause:-0.12} {cam:hookb}[surprised] ¡era demasiado *feo* para ser *Edward*!{pause:-0.2}
 {cam:face!}{card:name}Tú, que vas a ser *Edward*, {cam:meet}conoces a los *jefes*... {cam:call}y llaman a la *directora*: {cam:pretty}[whispers] «¿A este... lo puedes poner *guapo*?».{pause:-0.15}
 {cam:mum!}[mischievously] Tu *madre* te manda algo. ¿*Ánimos*? {cam:petition}No: *firmas* de fans... [surprised] ¡para *echarte*! {cam:count}{card:firmas}Según tú, ¡*setenta y cinco mil*!{pause:-0.15}
