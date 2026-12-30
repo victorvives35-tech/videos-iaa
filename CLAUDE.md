@@ -27,6 +27,9 @@ también como capítulo de un vídeo largo.
   - Conflicto en todo el vídeo: dinero, mentiras, traiciones, peligro, secretos, venganza o ridículo, con cifras y objetos concretos. Fuera los pasos técnicos, salvo que sean absurdos.
   - **Siempre una pregunta abierta**: cada respuesta abre otra, y cada 6-8 s cae un dato más fuerte que el anterior; el mejor, hacia el 65 %, y el segundo mejor, en la última frase.
   - El guion se compara a ciegas con los que despegaron y los que no: solo se graba si el jurado lo coloca entre los que despegaron.
+- **El momento más famoso** (el usuario, 30/12/2026: «lo más importante de todas las películas», como «yo soy Iron Man» en la guerra final de Endgame):
+  el Short va sobre la escena o la frase que todo el mundo recuerda de una película famosísima (más que *Crepúsculo*) y cuenta lo que pasó de verdad para que
+  existiera. Va en la frase 1 y sostiene el vídeo entero. Se puede repetir película, nunca un dato ya contado. Los dos récords («siempre», 66.800; «padre», 45.000) son eso.
 - **Duración 60-75 s** (más de 80 s solo si cada frase lo justifica) y **ni un segundo de relleno**: fuera
   repeticiones, datos secundarios y pausas. Cada frase aporta un dato o hace avanzar la historia. Frases cortas.
   El motor 3 deja los silencios en 0,05-0,28 s; una pausa dramática se pide con `{pause:+x}` (qa.py avisa de las demás).
