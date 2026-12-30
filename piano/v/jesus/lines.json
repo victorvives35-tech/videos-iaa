@@ -1,9 +1,17 @@
 [
  {
+  "v": "lqp",
+  "text": "¿Sabías que si estornudas,",
+  "at": 0.05
+ },
+ {
   "v": "VS8EG6AwAt596OVil44L",
   "text": "[sneezes loudly] ¡AAACHÍS!",
-  "at": 0.05,
   "trim_db": 3
+ },
+ {
+  "v": "lqp",
+  "text": "alguien te dice:"
  },
  {
   "v": "nMvZRihyU408YNgNXHuX",
@@ -13,11 +21,7 @@
  },
  {
   "v": "lqp",
-  "text": "Estás solo en casa."
- },
- {
-  "v": "lqp",
-  "text": "Lo más recomendable es decir «gracias», y no abrir el armario, porque dentro hay un señor de Cuenca, montado en un flamenco, con una cabra que es su abogada."
+  "text": "Y estás solo en casa, lo más recomendable es decir «gracias», y no abrir el armario? Porque dentro hay un señor de Cuenca, montado en un flamenco, con una cabra que es su abogada."
  },
  {
   "v": "VS8EG6AwAt596OVil44L",
