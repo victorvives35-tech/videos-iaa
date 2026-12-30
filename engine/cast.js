@@ -548,6 +548,7 @@ class Bod {
     this.nk = b.neck ?? lerp(1, this.arm, 0.55) * (F ? 1 : 1.1); this.sx = 0.245 * this.sh; this.hx = b.hx ?? (F ? 0.11 : 0.096 * clamp(lerp(1, hi, 0.7), 0.88, 1.25)); // hx: how far apart the legs are
     this.a = curve([[-0.1, HW[0] * hi], [-0.05, HW[1] * hi], [0.03, HW[2] * hi], [0.12, HW[3] * lerp(wa, hi, 0.4)], [0.21, HW[4] * wa], [0.31, HW[5] * lerp(wa, ch, 0.65)], [0.41, 0.216 * ch], [0.48, 0.214 * lerp(ch, this.sh, 0.5)], [0.53, 0.214 * this.sh], [0.556, 0.202 * this.sh], [0.576, 0.155 * lerp(1, this.sh, 0.7)], [0.591, 0.113 * lerp(1, this.sh, 0.4)], [0.608, 0.082 * this.nk], [0.64, 0.07 * this.nk], [0.8, 0.068 * this.nk]]);
     this.b = curve([[-0.1, 0.034 * d], [-0.05, 0.088 * d], [0.03, 0.134 * d], [0.12, 0.134 * d], [0.21, 0.128 * d * lerp(1, wa, 0.6)], [0.31, 0.142 * d], [0.41, 0.15 * d], [0.48, 0.138 * d], [0.535, 0.11 * d], [0.575, 0.088 * d], [0.605, 0.074 * this.nk], [0.64, 0.068 * this.nk], [0.8, 0.066 * this.nk]]);
+    if (b.forma) b.forma(this); // body.forma(B): a character's own trunk (its curves a and b, its raw), before anything is dressed on it
   }
   raw(y, ph) {
     const s = sin(ph), c = cos(ph), n = 2.35, k = pow(pow(abs(s), n) + pow(abs(c), n), -1 / n); let x = this.a(y) * k * s, z = this.b(y) * k * c;
