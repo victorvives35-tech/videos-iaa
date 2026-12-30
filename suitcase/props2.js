@@ -47,7 +47,7 @@ P.money$=1;
 P.arrow=(x,y,L,r,col='#c93a35',s=1)=>at(x,y,()=>poly([[0,-16],[L-50,-16],[L-50,-44],[L,0],[L-50,44],[L-50,16],[0,16]],col,{lw:6}),{r,s});
 P.dollarbag=(x,y,s=1)=>at(x,y,()=>{blob([[-70,0],[-84,-90],[-30,-140],[34,-140],[84,-90],[70,0]],'#d9b26b',{lw:6,h:[-84,-140,168,140,{side:'l'}]});blob([[-34,-138],[-54,-184],[0,-172],[52,-186],[32,-138]],'#d9b26b',{lw:6});line([[-36,-140],[36,-140]],10,'#8a5226');txt('$',0,-64,84,{c:'#2f6d50'})},{s});
 // ---------- sets (rendered by sets3d.py + ink.py)
-const D=(n)=>{const im=E.bg&&E.bg[n];if(im)c().drawImage(im,-160,-90,2240,1260);else fill('#777')};
+const D=(n)=>{const im=E.bg&&E.bg[n];if(im){const C=c(),z=E.cam||[1,960,540],k=Math.pow(z[0],-.22);C.save();C.translate(z[1],z[2]);C.scale(k,k);C.translate(-z[1],-z[2]);C.drawImage(im,-160,-90,2240,1260);C.restore()}else fill('#777')};
 // drifting dust and slanted light, so nothing on screen is ever fully still
 const air=(t,o={})=>{const C=c();C.save();C.globalCompositeOperation='lighter';if(o.sh)for(let i=0;i<4;i++){const x=o.sh[0]+i*o.sh[1],a=.07+.03*Math.sin(t*.7+i*2);const g=C.createLinearGradient(x,100,x+o.sh[2],950);g.addColorStop(0,`rgba(255,214,130,${a*1.6})`);g.addColorStop(1,'rgba(255,214,130,0)');C.fillStyle=g;C.beginPath();C.moveTo(x,90);C.lineTo(x+190,90);C.lineTo(x+190+o.sh[2]*1.25,980);C.lineTo(x+o.sh[2]-60,980);C.fill()}
   for(let i=0;i<34;i++){const x=(rnd(i)*2100+t*(6+rnd(i*2)*12))%2100-90,y=(rnd(i*3)*900+Math.sin(t*.6+i)*24-t*4+2000)%1000;C.fillStyle=`rgba(255,236,190,${.16+.2*Math.sin(t*1.3+i*1.7)**2})`;C.beginPath();C.arc(x,y,1.6+rnd(i*5)*2.2,0,7);C.fill()}C.restore()};

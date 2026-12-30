@@ -1,6 +1,6 @@
 // shorthands shared by every shot file
 const E=require('./engine'),P=require('./props2');Object.assign(global,E,{E,P,S:P.S});
-global.me=o=>man({sk:'me',coat:'#f2b22e',pants:'#c4552f',pants2:'#a04022',...o});
+global.me=o=>man({sk:'me',...o});
 global.who=P.who;
 global.pop=(t,a,x,y,fn,o={})=>{if(t>=a)at(x,y,fn,{...o,s:(o.s||1)*back(pr(t,a,o.d||.35))})};
 global.drop=(t,a,x,y,fn,o={})=>{if(t<a)return;const p=pr(t,a,.28),q=pr(t,a+.28,.25);at(x,lerp(y-1100,y,inn(p)),fn,{...o,s:o.s||1,sy:1-Math.sin(q*Math.PI)*.12})};

@@ -10,7 +10,7 @@ X.a4={draw(t,s){const n=s.w('note')-.1,o=s.w('owner')-.1,c=s.w('cameras')-.1,p=s
   miss(n,430,300,()=>{box(-70,-80,140,160,CREAM);for(let i=0;i<5;i++)line([[-46,-46+i*24],[46,-46+i*24]],5,'#8a8799')});miss(o,960,230,()=>{ell(0,-40,40,46,'#8a8799');blob([[-80,90],[-60,20],[0,4],[60,20],[80,90]],'#8a8799');txt('?',0,-38,56,{c:CREAM})});
   if(t>c)P.camera(1560,lerp(-100,190,out(pr(t,c,.4))),1.6,k1(t,p,2.4,-.6,.4))},fx:'note:pop owner:pop cameras:whoosh pointing:squeak'};
 X.a5={tr:'whip',tag:(t,s)=>[t<.3?0:1e7,0],draw(t,s){const w=s.w('spend')-.1,q=s.w('asking')-.1;rays(960,620,'#2f6d70','#387c7e',t*.1);
-  for(const [i,k,x] of [[0,'banker',250],[1,'cop',520],[2,'taxman',1400],[3,'mum',1670]]){const p=out(pr(t,q+i*.12,.35));if(p>0){who(k,{x,y:1150+(1-p)*700,s:1.05,t,f:x<960?1:-1,look:[.9,.2],brow:-.6,m:'flat',hr:[110,-20],tr:'point'});at(x+(x<960?60:-60),250,()=>txt('?',0,0,190,{f:'slab',c:'#ffd45e',sw:16}),{s:p,r:Math.sin(t*4+i)*.2})}}
+  for(const [i,k,x] of [[0,'banker',250],[1,'cop',520],[2,'taxman',1400],[3,'mum',1670]]){const p=out(pr(t,q+i*.12,.35));if(p>0){who(k,{x,y:1150+(1-p)*700,s:1.05,t,f:x<960?1:-1,look:[.9,.2],brow:-.6,m:'flat',hr:[110,-20],tr:'point'});at(x+(x<960?60:-60),345,()=>txt('?',0,0,120,{f:'slab',c:'#ffd45e',sw:16}),{s:p,r:Math.sin(t*4+i)*.2})}}
   me({x:960,y:1060,s:1.12,t,m:t>q+.3?'wavy':'grin',look:[t>q?Math.sin(t*5):0,.1],brow:t>q?.9:-.2,...(t>w&&t<q?{hl:[-120,-130],hr:[130,-140],tl:'open',tr:'open'}:{hl:[-70,120],hr:[90,120]}),sweat:t>q+.4});E.rim(()=>P.suitcase(960,1060,.82,{sy:1+Math.sin(t*8)*.02}));
   if(t>w&&t<q)P.moneyRain(t,14,8,.6)},fx:'spend:coin asking:whoosh asking+.3:squeak'};
 X.a6={tr:'whip',tag:T10,mood:'cheery',draw(t,s){const p=s.w('people')-.1,r=s.w('terrible')-.15,m=s.w('manage')-.1;S.street();

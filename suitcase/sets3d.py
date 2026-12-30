@@ -49,8 +49,9 @@ def C(x,y,z,r,h,m,r2=None,n=28,ax='z'):
 def Sp(x,y,z,r,m,sc=(1,1,1)):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=(x,y,z),segments=28,ring_count=16);o=bpy.context.object;o.scale=sc;bpy.ops.object.shade_smooth();return reg(o,m)
 FT={}
-def T(s,x,y,z,size,m,f='slab',rz=0,rx=math.pi/2,al='CENTER',ex=.012):
+def T(s,x,y,z,size,m,f='sign',rz=0,rx=math.pi/2,al='CENTER',ex=.012):
     cu=bpy.data.curves.new('t','FONT');cu.body=s;cu.size=size;cu.align_x=al;cu.align_y='CENTER';cu.extrude=ex
+    f='sign';cu.offset=.022*size
     if f not in FT:FT[f]=bpy.data.fonts.load(f'{HERE}/fonts/{f}.ttf')
     cu.font=FT[f];o=bpy.data.objects.new('t',cu);bpy.context.collection.objects.link(o);o.location=(x,y,z);o.rotation_euler=(rx,0,rz);return reg(o,m)
 def floor(m,z=0,x0=-30,x1=30,y0=-6,y1=40):B((x0+x1)/2,(y0+y1)/2,z-.1,x1-x0,y1-y0,.1,m)

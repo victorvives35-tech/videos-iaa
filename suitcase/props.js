@@ -37,11 +37,13 @@ P.speech=(s,x,y,w,h,o={})=>{const p=E.back(o.p===undefined?1:o.p);if(o.p===0)ret
 P.stamp=(s,x,y,p,o={})=>{if(p<=0)return;const L=[].concat(s),z=o.size||90,col=o.c||'#c2262d';at(x,y,()=>{const C=c();C.font=z+'px slab';const w=Math.max(...L.map(q=>C.measureText(q).width))+60,h=L.length*z*1.06+40;box(-w/2,-h/2,w,h,o.fill||null,{lw:10,ink:col});box(-w/2+13,-h/2+13,w-26,h-26,null,{lw:4,ink:col});L.forEach((q,i)=>txt(q,0,(i-(L.length-1)/2)*z*1.04+4,z,{f:'slab',c:col}))},{s:lerp(2.6,1,E.inn(clamp(p*1))),r:o.r===undefined?-.12:o.r,a:clamp(p*3)*.94})};
 P.banner=(s,y,p,o={})=>{at(W/2,y,()=>txt(s,0,0,o.size||150,{f:'slab',c:o.c||'#ffd45e',sw:22,sh:16,sc:INK,max:W-160}),{s:E.back(p),r:o.r||0})};
 // swinging luggage-tag counter
-P.tag=(t,amt,eyes,p=1,shake=0)=>{if(p<=0)return;at(30,-20,()=>{line([[150,-30],[158,30],[170,72]],7,'#8c5a12');
-  E.rim(()=>poly([[56,62],[92,40],[404,40],[404,214],[92,214],[56,190]],'#f7e2b0',{lw:6,j:.6,seed:4,h:[56,40,90,174,{side:'l',len:.35,col:'#b98b3a',gap:11}]}));ell(100,68,11,11,'#8c5a12',{lw:4});
-  txt('STILL TO SPEND',242,68,27,{c:'#a3322f',f:'lond'});box(84,88,302,62,CREAM,{lw:4,j:.5,seed:9});const s='$'+Math.round(amt).toLocaleString('en-US');txt(s,235,121,s.length>10?50:54,{f:'londb',max:284});
-  txt('EYES ON YOU',134,184,20,{f:'lond',c:'#5b3a1a'});for(let i=0;i<5;i++){const X=214+i*38,on=eyes>i;ell(X,183,16,on?12:2.5,on?'#fff':'#c9a868',{lw:3.5});if(on)ell(X+Math.sin(t*1.7)*5,183,5.5,6.5,'#b8232b',{lw:0})}
- },{r:Math.sin(t*1.8)*.018+shake*.08,s:1.12})};
+P.tag=(t,amt,eyes,p=1,shake=0)=>{if(p<=0)return;at(300,-20,()=>{const s='$'+Math.round(amt).toLocaleString('en-US'),w=Math.max(330,130+s.length*24),h=w/2;for(const X of [-h*.62,h*.62])line([[X,-60],[X,70]],5,'#4a3040');
+  // brass plate shaped like the suitcase: handle on top, buckles at the sides
+  line([[-52,62],[-50,30],[50,30],[52,62]],17,INK,{straight:1});line([[-52,62],[-50,30],[50,30],[52,62]],8,'#a3322f',{straight:1});
+  E.rim(()=>box(-h,56,w,132,'#dd9c36',{r:18,lw:7}));box(-h+8,63,w-16,14,'#f2c062',{r:6,lw:0});box(-h+4,166,w-8,18,'#b97824',{r:8,lw:0});for(const X of [-h+22,h-40]){box(X,60,18,124,'#a3322f',{lw:4})}
+  txt('STILL TO SPEND',0,80,26,{f:'lond',c:'#3a1c14'});box(-h+52,97,w-104,64,'#fff6e0',{lw:5,j:.4});txt(s,0,130,54,{f:'londb',max:w-122});
+  box(-88,188,176,40,INK,{r:4,lw:0});for(let i=0;i<5;i++){const X=-64+i*32,on=eyes>i;ell(X,208,12.5,on?11:2,on?'#fff6e0':'#8d86a8',{lw:0});if(on)ell(X+Math.sin(t*1.7)*4,208,5,5.6,'#c2262d',{lw:0})}
+ },{r:Math.sin(t*1.8)*.014+shake*.08,s:1.06})};
 // ---------- sets
 const S={};
 S.station=(o={})=>{still('station'+(o.night?'n':''),()=>{const C=c();C.fillStyle='#4f8f90';C.fillRect(-200,-100,2320,1300);
