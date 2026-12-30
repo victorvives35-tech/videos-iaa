@@ -133,7 +133,7 @@ draw(t,s){const sl=s.w('slides')-.2,ho=s.w('holds')-.1,C=cx();fill_('#1a1024');
     C.globalCompositeOperation='saturation';C.fillStyle='rgba(120,110,100,.82)';C.fillRect(300,60,1320,680);C.globalCompositeOperation='multiply';C.fillStyle='#e8d6b0';C.fillRect(300,60,1320,680);C.globalCompositeOperation='source-over';
     // scratches, dust, gate weave
     const f=Math.floor(t*12);C.strokeStyle='rgba(255,250,230,.35)';C.lineWidth=2;for(let i=0;i<3;i++){const x=330+rnd(f*.31+i)*1260;C.beginPath();C.moveTo(x,90);C.lineTo(x+6,710);C.stroke()}C.fillStyle='rgba(20,10,10,.6)';for(let i=0;i<9;i++)C.fillRect(330+rnd(f+i*3)*1260,90+rnd(f*2+i*5)*620,3+rnd(i+f)*9,3);C.fillStyle=`rgba(255,244,214,${.05*rnd(f)})`;C.fillRect(330,90,1260,620);
-    if(t>ho+.1){C.fillStyle='rgba(10,6,14,.72)';C.fillRect(330,610,1260,100);txt('"I SAID TEN MILLION, KEVIN."',960,660,56,{c:'#f4e6c2'})}C.restore();
+    if(t>ho+.1){C.fillStyle='rgba(10,6,14,.72)';C.fillRect(330,120,1260,96);txt('"I SAID TEN MILLION, KEVIN."',960,168,56,{c:'#f4e6c2'})}C.restore();
   // theatre
   box(330,90,1260,620,null,{lw:12});for(const f of [-1,1]){const X=960+f*840;for(let i=0;i<5;i++){const a=X+f*(i*74-150);blob([[a-40,-120],[a+40,-120],[a+46,760],[a-46,760]],i%2?'#7a1f26':'#932a2c',{k:.4,lw:5.5,h:[a-40,-120,80,880,{side:'l',len:.4}]})}}
   box(-300,-200,2520,250,'#6d1b22',{lw:7});for(let i=0;i<13;i++)blob([[-90+i*165,40],[-90+i*165,96],[-8+i*165,140],[74+i*165,96],[74+i*165,40]],i%2?'#7a1f26':'#932a2c',{lw:5});box(-300,20,2520,34,'#d3942f',{lw:5});
