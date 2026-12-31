@@ -27087,7 +27087,7 @@ def score_chasquido():
     sh = t0
     # ---- every sync point: the story's marks (ev: build/chasquido/events.json, the contract in marks.md), else these times
     MK = {
-        "agacha1": 0.25, "aspira": 0.50, "pf1": 1.36, "mira1": 1.66, "guante1": 2.24, "clonc1": 2.78, "plomos": 2.90, "pfB": 3.72, "cloncB": 4.02, "miran1": 4.28, "esconde1": 4.55,
+        "aspira": 0.50, "pf1": 1.36, "mira1": 1.66, "guante1": 2.24, "clonc1": 2.78, "plomos": 2.90, "pfB": 3.72, "cloncB": 4.02, "miran1": 4.28, "esconde1": 4.55,
         "barrido1": 5.24, "rubor": 6.16, "tapa1": 6.60, "moviles": 7.64, "chas10": 8.32, "traga": 8.60, "tensa": 9.05, "pf2": 9.46, "apagon1": 9.60, "perdon1": 9.68,
         "dedazo": 10.20, "bizco": 10.40, "mesa1": 11.04, "dedal1": 12.14, "clin": 13.36, "clonc2": 13.80, "clong": 14.46, "no2": 14.92, "salta1": 15.42, "ping": 15.50,
         "silencio": 15.96, "carrera": 16.05, "choque": 16.88, "batalla": 17.17, "verde1": 18.28, "esconde2": 18.56, "claqueta": 19.46, "verde2": 20.55, "frenan": 20.95,
@@ -27098,11 +27098,11 @@ def score_chasquido():
         "quieto": 38.55, "chas1": 39.50, "tieso": 39.98, "coge1": 40.20, "lagrima": 40.72, "aire": 41.44, "buenisimo": 42.28, "abrazo": 42.55, "sorbe": 43.04, "sube": 43.40,
         "sello": 43.72, "rodilla": 44.40, "rayo1": 45.30, "guante2": 45.95, "enpie": 46.05, "pulgar2": 46.55, "para2": 46.80, "franja": 47.42, "filo": 47.75, "cruje2": 48.34,
         "CHASQUIDO": 48.80, "onda1": 48.84, "cae1": 49.42, "apaga1": 49.76, "armadura": 50.36, "clac": (50.76, 50.84, 50.92), "telon": 51.06, "desinfla": 51.15, "verde": 51.52,
-        "verde3": 52.06, "borra3": 52.32, "vacia": 52.60, "ojo": 52.96, "dedal3": 53.56, "chas2": 54.20, "boca2": 54.28, "alza": 54.72, "estrellas": 55.04, "pf5": 56.72,
+        "verde3": 52.06, "borra3": 52.32, "vacia": 52.60, "ojo": 52.96, "dedal3": 53.70, "chas2": 54.20, "boca2": 54.28, "alza": 54.72, "estrellas": 55.04, "pf5": 56.72,
         "crece1": 56.80, "globo1": 57.02, "globos": 57.46, "barbillas": 58.12, "imitan": 58.82, "chasmil": 59.22, "mitad": 59.90, "duda": 60.42, "tac": 60.72, "resbala": 61.48,
         "coge2": 61.74, "planta": 62.10, "play": 62.46, "tensa2": 62.95, "CHASQUIDO2": 63.43, "alegria": 63.90, "onda2": 64.30, "pixel1": 65.00, "yupi": 65.25, "fastidio": 65.40,
         "pixeles": 65.90, "corre3": 66.08, "clava": 66.76, "punto": 68.05, "cae3": 68.42, "yo": 68.80, "sube3": 68.90, "end": 69.45, "gafas": 69.60, "ojo2": 69.85, "tensa3": 70.60,
-        "agacha3": 70.70}
+        "agacha3": 70.70, "faro0": 1.50, "faroOn": (48.86, 64.62), "faroOff": 70.22}
 
     def T(name):
         return ev(name, default=MK[name])
@@ -27902,7 +27902,7 @@ def score_chasquido():
     # the field: wind with ash in it, embers, the war (near, then far, then a rumour)
     bed(WND, 0.0, sh("you"), 0.12)
     bed(EMB, 0.0, sh("you"), 0.05, 0.4)
-    bed(BATTLE, 0.0, T("agacha1") + 0.12, 0.34)
+    bed(norm(filt(even(lib("waves")), lo=60, hi=1500)), 0.0, T("mira1"), 0.09)       # both armies are already on the ground: only the sea, far, and the held breath
     bed(BATTLE, T("mira1") + 0.1, T("guante1") + 0.2, 0.09)
     bed(FAR, T("plomos") + 0.2, sh("you"), 0.13)
     bed(WND, sh("you"), T("barrido1"), 0.06)
@@ -27942,8 +27942,7 @@ def score_chasquido():
     for t_ in (4.74, 10.86, 21.98, 31.6, 36.5, 54.76, 57.34, 65.9):                 # the cards
         place(sfx, S["pop"], t_, 0.03)
 
-    # ---- hook: everybody down! All the air goes to two fingers; the leather creaks... pf. And what was floating falls
-    both(ch_dive(1.0, 0), T("agacha1") - 0.01, 0.2, 0.42)
+    # ---- hook: everybody is down. All the air goes to two fingers; the leather creaks... pf. And what was floating falls
     n_a = int((T("pf1") - 0.05 - T("aspira")) * SR)
     ua = np.linspace(0, 1, n_a)
     INH = norm(norm(filt(seeded("ch", "inh").standard_normal(n_a), lo=300, hi=2600)) * ua ** 2.4 + 0.5 * norm(filt(seeded("ch", "inh2").standard_normal(n_a), lo=2600, hi=8000)) * ua ** 3.5) * smooth((1 - ua) / 0.03)
@@ -27957,6 +27956,14 @@ def score_chasquido():
     hold(T("pf1") + 0.03, 1.48)
     place(sfx, ASH, T("pf1") + 0.1, 0.12)
     tick_(ASH, 1.62, 0.05, 0.0, 0.1)
+    # the Lighthouse, far away: a cough of its chimney that answers the pf (1,50), the great lamp that lights (48,86 inside the blow, and 64,62 with the party), and the cough that puts it out (70,22)
+    TOS = norm(filt(pitch(PF, -6), lo=110, hi=2600))
+    LAMP = mk(0.9, (norm(cut("lamps", 0.0, 0.5, 0.25)), 0.0, 0.7), (norm(filt(np.sin(2 * np.pi * 146.8 * np.arange(int(0.8 * SR)) / SR) + 0.4 * np.sin(2 * np.pi * 293.7 * np.arange(int(0.8 * SR)) / SR), hi=900)) * ar(int(0.8 * SR), 0.05, 0.6), 0.02, 0.35))
+    place(sfx, TOS, T("faro0") - PFD, 0.16, pan=0.35)
+    for t_, g in zip(TS("faroOn"), (0.12, 0.2)):
+        place(sfx, LAMP, t_ - 0.005, g, pan=-0.3 if t_ < 60 else 0.3)
+    both(TOS, T("faroOff") - PFD, 0.1, 0.3, 0.3)
+    place(sfx, norm(cut("lightoff", 0.1, 0.42, 0.2)), T("faroOff") + 0.09, 0.14, pan=0.3)
     # ---- hookb: plates, a flourish; CLONC; the fuse goes and the light in his chest dies
     PLT = lambda k=0: norm(filt(np.concatenate([pitch(cut("joints", 0.05 + 0.3 * k, 0.2 + 0.3 * k, 0.03), -2), pitch(cc(click), 3)]), lo=350, hi=6500))
     place(sfx, _air(0.24, 500, 4200, "guante1", 0.6), T("guante1") - 0.1, 0.16, pan=0.2)

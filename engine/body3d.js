@@ -575,7 +575,7 @@ export function late3(c) {
     const S = a.side < 0 ? 'R' : 'L', held = a.grip.children.some((x) => x.visible), P = a.p3, moved = P && (abs(P.q.dot(a.sh.quaternion)) < 0.9995 || abs(P.e.dot(a.el.quaternion)) < 0.9995); // the story moved the arm after the pose: what the pose said of the hand no longer holds
     let h = a.fix || (a.finger.visible ? 'point' : held ? 'grip' : P && !moved && P.shape || a.shape); h = HANDS3[h] ? h : ALIAS[h] || 'relax';
     if (a.fixW) _w1.setFromEuler(_e1.set(a.fixW[0] || 0, -a.side * (a.fixW[2] ?? 0), a.side * (a.fixW[1] || 0), 'YXZ')); else if (P && !moved && P.w && !a.fix && !held) _w1.copy(P.w); else _w1.setFromEuler(_e1.set(0, -a.side * (GIRO[h] ?? 0), 0));
-    a.wrist.quaternion.copy(_w1); a.wrist.position.copy(WP).sub(_wv.copy(WP).applyQuaternion(_w1));
+    a.wrist.quaternion.copy(_w1); a.wrist.position.copy(WP).sub(_wv.copy(WP).applyQuaternion(_w1).multiplyScalar(a.wrist.userData.grande || 1)); /* userData.grande: opt-in, a hand made bigger grows from the wrist */
     if (a.fixW && held) { a.grip.quaternion.copy(_w1); a.grip.position.set(0, -0.08, 0).applyQuaternion(_w1).add(WP); a._g3 = 1; } else if (a._g3) { a.grip.quaternion.identity(); a.grip.position.set(0, -0.33, 0); a._g3 = 0; }
     const m = mano3(c, S, h); for (const k in s3.hands) if (k[0] === S) s3.hands[k].visible = s3.hands[k] === m;
   }
